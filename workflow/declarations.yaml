@@ -1,0 +1,53 @@
+# 비율 지표 선언 — 분자와 분모가 어떤 필터에서 나왔는지 사람이 적는다.
+# population_consistency 게이트가 이 선언을 읽어 두 필터가 같은지 대조한다.
+# 선언이 없는 비율은 게이트가 BLOCK 한다. "적지 않고 쓰는 것"을 막는 장치다.
+
+base_filter: &base
+  status: "created 제외"
+  window: "order_purchase_timestamp 2017-01-01 ~ 2018-08-19"
+
+ratios:
+
+  - id: 저평점_발생률
+    numerator:
+      <<: *base
+      extra: "review_score <= 3 AND LENGTH(review_comment_message) >= 10"
+    denominator:
+      <<: *base
+      unit: "(order_id, seller_id) 고유 쌍"
+
+  - id: 설명불일치_발생률
+    numerator:
+      <<: *base
+      extra: "review_score <= 3 AND 본문 10자+ AND 유형 = 설명불일치"
+    denominator:
+      <<: *base
+      unit: "(order_id, seller_id) 고유 쌍"
+
+  - id: 배송_지연률
+    numerator:
+      <<: *base
+      extra: "order_delivered_customer_date > order_estimated_delivery_date"
+    denominator:
+      <<: *base
+      extra: "order_delivered_customer_date IS NOT NULL"   # 미완료는 지연 판정 불가
+    exception: "분모가 분자보다 좁다. 배송 완료 건에서만 계산 가능하므로 의도된 예외"
+
+  - id: 미완료율
+    numerator:
+      <<: *base
+      extra: "order_delivered_customer_date IS NULL"
+    denominator:
+      <<: *base
+      unit: "주문"
+
+comparisons:                  # period_normalization 게이트가 읽는다
+  - id: 안정_대_하락
+    a: {label: "안정 2018-01~04", days: 120}
+    b: {label: "하락 2018-05~07", days: 92}
+    basis: 월평균               # 기간 길이가 달라 합계 비교 금지. 월평균/일평균만 허용
+
+  - id: 8월_회복
+    a: {label: "2018-07 1~19일", days: 19}
+    b: {label: "2018-08 1~19일", days: 19}
+    basis: 합계                 # 같은 길이이므로 합계 비교 허용

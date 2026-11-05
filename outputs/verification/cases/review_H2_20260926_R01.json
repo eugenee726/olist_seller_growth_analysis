@@ -1,0 +1,342 @@
+{
+ "skill": "independent_recalculation+inference_review+consistency_review",
+ "agent": "auditor",
+ "run_id": "20260926_H2_R01",
+ "question_id": "H2",
+ "target": {
+  "path": "outputs/analysis/H2/hypothesis_evaluation_H2_20260926_H2_A01.json",
+  "run_id": "20260926_H2_A01"
+ },
+ "inputs": [
+  {
+   "path": "outputs/analysis/H2/hypothesis_evaluation_H2_20260926_H2_A01.md",
+   "version": "20260926_H2_A01"
+  },
+  {
+   "path": "outputs/plan/analysis_planning_H2_20260926_H2_02.json",
+   "version": "02"
+  },
+  {
+   "path": "outputs/plan/analysis_planning_COMMON_20260926_COMMON_02.json",
+   "version": "02"
+  },
+  {
+   "path": "data/olist_orders_dataset.csv",
+   "version": "Kaggle 원본"
+  },
+  {
+   "path": "data/olist_order_items_dataset.csv",
+   "version": "Kaggle 원본"
+  },
+  {
+   "path": "data/olist_products_dataset.csv",
+   "version": "Kaggle 원본"
+  },
+  {
+   "path": "config/analysis.yaml",
+   "version": "2026-09-26"
+  },
+  {
+   "path": "outputs/review/_recalc/recalc.py",
+   "version": "reviewer 재계산 코드"
+  }
+ ],
+ "config": {
+  "comparison.base": [
+   "2018-01",
+   "2018-03"
+  ],
+  "comparison.target": [
+   "2018-06",
+   "2018-07"
+  ],
+  "comparison.target_sensitivity": [
+   "2018-06",
+   "2018-08"
+  ],
+  "period.observation_end": "2018-08-19",
+  "segments.new_months": 3,
+  "segments.fixed_existing_before": "2018-01-01",
+  "decomposition.dominance_ratio": 2,
+  "stats.alpha": 0.05,
+  "stats.bootstrap_reps": 2000,
+  "stats.bootstrap_seed": 20260924,
+  "thresholds.churn_days": 90,
+  "thresholds.min_denominator": 30
+ },
+ "tolerance": {
+  "point": "상대 ±0.5% (analysis_rules 7), 정수 계수 완전 일치",
+  "bootstrap_ci": "구간 끝값이 보고 구간 폭의 10% 이내 + 판정 성질(상한<0, 상한<1, 0 포함 여부) 동일. 계산 전에 정함"
+ },
+ "status": "NEEDS_HUMAN",
+ "status_note": "숫자 전부 MATCH. 부분 지지 조건의 괄호 '(공동 출처)' 읽기에 따라 판정이 갈린다. 사람 결정 전까지 H2 판정은 '보류'.",
+ "detail_codes": {
+  "independent_recalculation": "MATCH",
+  "inference_review": "INFERENCE_OK (+ 기준 공백 NEEDS_HUMAN)",
+  "consistency_check": "INCONSISTENT (low)"
+ },
+ "mechanical_verdict": {
+  "evidence": {
+   "E2a": {
+    "def0": true,
+    "S1": true,
+    "S2": true
+   },
+   "E2b": {
+    "def0": true,
+    "S1": true,
+    "S2": true
+   },
+   "E2c": {
+    "def0": true,
+    "S1": true,
+    "S2": true
+   },
+   "E2d": {
+    "def0": "불성립(perf_E 주된 출처, 11.1배)",
+    "S1": "불성립(perf_E 주된 출처, 7.1배)",
+    "S2": "불성립(공동 출처, mix/perf_E 1.17)"
+   }
+  },
+  "readings": {
+   "A_괄호=설명": "부분 지지 (유일 해당, 분석 기록과 같음)",
+   "B1_괄호=조건(공동 출처 불성립이 하나 이상)": "부분 지지 (S2)",
+   "B2_괄호=조건(불성립 전부가 공동 출처)": "어디에도 맞지 않음 → 계획대로 멈춤, 사람 판정"
+  },
+  "sensitivity_T0608": "기본 구간과 같은 양상 (A·B1 부분 지지, B2 멈춤)",
+  "single_0107_reference": "부분 지지(정의 의존)와 판단 불가 동시 해당 — 분석 기록과 같음, 판정 근거 아님",
+  "verdict_for_gate": "보류 (사람 결정)"
+ },
+ "results": [
+  {
+   "metric_id": "G3_share",
+   "segment": "w_N def0 B→T",
+   "value": [
+    0.12425829,
+    0.15522264
+   ],
+   "numerator": [
+    356,
+    373
+   ],
+   "denominator": [
+    2865,
+    2403
+   ],
+   "basis": "판매자-월 비중",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G3_share",
+   "segment": "w_N S1 B→T",
+   "value": [
+    0.26910995,
+    0.32417811
+   ],
+   "numerator": [
+    771,
+    779
+   ],
+   "denominator": [
+    2865,
+    2403
+   ],
+   "basis": "판매자-월 비중",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G3_share",
+   "segment": "w_N S2 B→T",
+   "value": [
+    0.19930192,
+    0.50728256
+   ],
+   "numerator": [
+    571,
+    1219
+   ],
+   "denominator": [
+    2865,
+    2403
+   ],
+   "basis": "판매자-월 비중",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "K1",
+   "segment": "S2 k_N,B",
+   "value": 3.628721541155867,
+   "numerator": 2072,
+   "denominator": 571,
+   "basis": "delivered (order_id, seller_id) 판매자-월 SUM/SUM, order_purchase_timestamp, 첫 판매일 전체 데이터·전체 상태, B=2018-01~03 T=2018-06~07",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "K1",
+   "segment": "S2 k_E,B",
+   "value": 8.200959023539669,
+   "numerator": 18813,
+   "denominator": 2294,
+   "basis": "delivered (order_id, seller_id) 판매자-월 SUM/SUM, order_purchase_timestamp, 첫 판매일 전체 데이터·전체 상태, B=2018-01~03 T=2018-06~07",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "K1_gap_ci95",
+   "segment": "k_E,B−k_N,B def0/S1/S2",
+   "value": [
+    [
+     4.69601,
+     6.79562
+    ],
+    [
+     3.01645,
+     5.7763
+    ],
+    [
+     3.19757,
+     6.00045
+    ]
+   ],
+   "numerator": null,
+   "denominator": null,
+   "basis": "판매자 군집 부트스트랩, 생성기 이어 씀",
+   "tag": "사실",
+   "check": "MATCH (정확 일치)"
+  },
+  {
+   "metric_id": "K1_decomp.mix",
+   "segment": "def0",
+   "value": -0.17610738437203657,
+   "numerator": null,
+   "denominator": null,
+   "basis": "95% (-0.295758, -0.065575)",
+   "tag": "사실",
+   "check": "MATCH (정확 일치)"
+  },
+  {
+   "metric_id": "K1_decomp.mix",
+   "segment": "S1",
+   "value": -0.23955293,
+   "numerator": null,
+   "denominator": null,
+   "basis": "95% (-0.40492, -0.08898)",
+   "tag": "사실",
+   "check": "MATCH (정확 일치)"
+  },
+  {
+   "metric_id": "K1_decomp.mix",
+   "segment": "S2",
+   "value": -1.40816064,
+   "numerator": null,
+   "denominator": null,
+   "basis": "95% (-1.86120, -0.99067); perf_E -1.20235602",
+   "tag": "사실",
+   "check": "MATCH (정확 일치)"
+  },
+  {
+   "metric_id": "K1_decomp.check",
+   "segment": "네 항 합 − ΔK1",
+   "value": [
+    -4.44e-16,
+    8.88e-16,
+    0.0
+   ],
+   "numerator": null,
+   "denominator": null,
+   "basis": "검산",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "K1_decomp.mix",
+   "segment": "민감도 T=06~08 def0/S1/S2",
+   "value": [
+    -0.10511,
+    -0.19231,
+    -1.48967
+   ],
+   "numerator": null,
+   "denominator": null,
+   "basis": "B=2018-01~03 T=2018-06~08",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A6",
+   "segment": "코호트 2017H1/2017H2/2018H1 n·평균·중앙값",
+   "value": [
+    [
+     868,
+     8.842,
+     4
+    ],
+    [
+     798,
+     9.095,
+     4
+    ],
+    [
+     711,
+     9.097,
+     4
+    ]
+   ],
+   "numerator": null,
+   "denominator": null,
+   "basis": "delivered, 첫 판매 후 90일 미만, 관측 가능 첫 판매≤2018-05-21 23:59:59 (2,377/2,950)",
+   "tag": "사실",
+   "check": "MATCH"
+  }
+ ],
+ "issues": [
+  {
+   "id": "N1",
+   "severity": "high",
+   "owner": "사람",
+   "code": "NEEDS_HUMAN",
+   "detail": "부분 지지 조건 'E2c 세 정의 성립 + E2d 한 정의 이상 불성립(공동 출처)'의 괄호 읽기. A(설명)·B1(존재 조건) → 부분 지지 / B2(전부 조건) → 어디에도 맞지 않음(멈춤). def0·S1의 E2d 불성립 이유는 공동 출처가 아니라 perf_E 주된 출처. 사전 기준이 '유의한 mix + 다른 항 주된 출처' 경우를 명시하지 않은 공백"
+  },
+  {
+   "id": "M1",
+   "severity": "medium",
+   "owner": "analyst",
+   "code": "UNVERIFIABLE",
+   "detail": "복귀율 388/1,324 정의 미기재 (H1 판정 파일 M1과 같은 항목). 판정과 무관"
+  },
+  {
+   "id": "L1",
+   "severity": "low",
+   "owner": "analyst",
+   "detail": "K1·G3·A5·G5·G5-m 풀네임 없음 (analysis_rules 10)"
+  },
+  {
+   "id": "L2",
+   "severity": "low",
+   "owner": "analyst",
+   "code": "NULL_MISREAD(경계)",
+   "detail": "4-3 A6 '비슷하다', 'perf_N이 def0·S2에서 0 근처인 것과 방향이 맞는다' — 구간 없는 기술 비교, perf_N def0·S2는 구간 0 포함 → '구분할 수 없음' 명시"
+  },
+  {
+   "id": "L3",
+   "severity": "low",
+   "owner": "analyst",
+   "detail": "G5 '제외 전' 분모 기준 병기, 태그 누락 줄"
+  }
+ ],
+ "artifacts": [
+  "outputs/review/review_H2_20260926_R01.md",
+  "outputs/review/_recalc/recalc.py",
+  "outputs/review/_recalc/recalc2.py",
+  "outputs/review/_recalc/rng.py",
+  "outputs/review/_recalc/rng_gap.py",
+  "outputs/review/_recalc/ret.py",
+  "outputs/review/_recalc/recalc_out.json",
+  "outputs/review/_recalc/recalc2_out.json"
+ ],
+ "role_naming": "원래 역할 id: 1차 체계 기준. 2026-11-05 에 builder·tester·analyst·auditor 4역할로 재정리하면서 역할명을 갱신했다. 매핑: reviewer→auditor, reporter→사람(보고서 작성), analyst→analyst(검정은 tester 로 분리)."
+}

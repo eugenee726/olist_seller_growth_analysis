@@ -1,0 +1,218 @@
+# ===================================================================
+# 에이전트 워크플로
+#
+# 분류: 워크플로(agentic system). 에이전트가 아니다.
+#   경로를 코드가 고정한다. LLM 이 다음 단계를 정하지 않는다.
+#   패턴은 evaluator-optimizer — 생성·검정·분해를 하는 쪽과 평가해 반송하는 쪽이 갈린다.
+#
+# 적용 범위를 좁힌 이유:
+#   처음에는 가설 수립부터 제언까지 전 과정을 맡기려 했다. 그러나 도메인 이해가
+#   쌓이면서 집계 기준·모집단 정의·저평점 범위가 계속 바뀌었고, 바뀌는 흐름을
+#   자동화하면 틀린 절차를 빠르게 반복할 뿐이었다. 그래서 **사양이 문서로 고정된
+#   구간**으로만 범위를 좁혔다. 판단이 필요한 구간은 사람이 한다.
+# ===================================================================
+
+version: 2026-11-05
+type: workflow                  # not "agent"
+pattern: evaluator-optimizer
+scope: 구축 · 검정 · 분해 · 감사
+
+spec:                           # 사양의 원본. 에이전트는 이 밖을 참조하지 않는다
+  - knowledge/metric_definition.md
+  - knowledge/data_model.md
+  - knowledge/analysis_rules.md
+  - config/analysis.yaml
+
+roles:
+
+  - id: builder
+    file: agents/builder.md
+    step: S1
+    does: 사양을 읽어 EDA 쿼리·마트·분석 코드·실험 설계서를 생성하고 실행한다
+    skills: [data_mart_build, data_integrity_check, data_mart_validation, experiment_design]
+    max_self_retry: 3           # 자체 수정 반복 한도. 초과 시 사람에게 반송
+    boundary: |
+      사양에 없는 값을 스스로 정하지 않는다 ·
+      knowledge/ 와 config/ 를 고치지 않는다 ·
+      자기 결과를 스스로 승인하지 않는다 ·
+      가설을 세우거나 검정하지 않는다
+
+  - id: tester
+    file: agents/tester.md
+    step: S2
+    does: 사람이 승인한 사전 판정 기준에 따라 가설을 검정한다
+    skills: [hypothesis_test, distribution_test, sensitivity_sweep, equivalence_test]
+    boundary: |
+      가설을 채택하거나 수정하지 않는다 ·
+      판정 라벨(지지·기각·판단 보류)을 쓰지 않는다. 조건 충족 여부만 보고한다 ·
+      사전 판정 기준을 결과를 보고 고치지 않는다 ·
+      원인을 해석하거나 분해하지 않는다
+
+  - id: analyst
+    file: agents/analyst.md
+    step: S3
+    does: 검정이 가리킨 지점을 집단·요인으로 분해한다
+    skills: [decomposition, segment_comparison, rfm_segmentation, text_classification, external_event_check]
+    boundary: |
+      결론과 제언을 쓰지 않는다 ·
+      분해 결과를 원인으로 쓰지 않는다 ·
+      태그 없는 주장을 쓰지 않는다 ·
+      분류 유형을 모델이 만들게 하지 않는다
+    note: |
+      text_classification 은 LLM 이 데이터를 직접 읽고 판단하는 유일한 스킬이다.
+      유형 목록은 사람이 정하고, 모델명·프롬프트·배치 크기를 고정하고, 라벨 파일을
+      산출물로 남긴다. 대조는 auditor 가 한다.
+
+  - id: auditor
+    file: agents/auditor.md
+    step: S4
+    does: builder·tester·analyst 의 산출물을 원본 데이터에서 독립 재산출해 대조한다
+    skills: [independent_recalculation, inference_review, consistency_review]
+    boundary: |
+      생성 코드와 분석 코드를 읽지 않는다 · 마트를 쓰지 않고 원본에서 계산한다 ·
+      허용 오차를 계산 전에 정해 판정 파일에 적는다 ·
+      남의 결과물을 고치지 않고 반송한다 · 해석하거나 결론을 내지 않는다 ·
+      사람이 만든 정답지를 새로 설계하지 않는다
+
+steps:
+
+  - step: S0
+    name: 사양 점검
+    executor: gate
+    gates: [spec_completeness]
+    output: workflow/out/S0_spec.json
+    on_fail: human              # 사양의 빈 칸은 사람만 채울 수 있다
+
+  - step: S1
+    name: 구축
+    executor: builder
+    inputs: [spec, workflow/out/S0_spec.json]
+    output: [sql/, src/, outputs/]
+    on_fail: human
+
+  - step: S2
+    name: 가설 검정
+    executor: tester
+    inputs: [spec, 채택된 가설, 사람이 승인한 사전 판정 기준, S1 산출물]
+    output: 검정 결과 JSON
+    requires: 사전 판정 기준 승인   # 승인 전에는 실행하지 않는다
+    on_fail: human
+
+  - step: S3
+    name: 심층 분해
+    executor: analyst
+    inputs: [spec, S2 검정 결과]
+    output: 분해·세그먼트 결과 JSON · 분류 라벨 파일
+    on_fail: S2
+
+  - step: S4
+    name: 감사
+    executor: auditor
+    inputs: [data/, spec]        # 생성 코드·분석 코드·마트는 입력이 아니다
+    gates: [metric_identity, population_consistency, period_normalization,
+            verdict_evidence_limit, premise_fingerprint, premise_staleness]
+    output: workflow/out/S4_audit.json
+    on_fail:                     # 무엇이 틀렸는지에 따라 돌아가는 곳이 다르다
+      code: S1
+      test: S2
+      decomposition: S3
+      spec: human
+    note: |
+      두 층으로 돌아간다. 위층은 LLM 이 원본에서 다시 산출해 대조하고,
+      아래층은 게이트 6종이 규칙으로 점검한다. 게이트는 코드이므로 같은 입력에
+      항상 같은 판정을 낸다.
+
+  - step: S5
+    name: 판정·결론
+    executor: human
+    inputs: [workflow/out/S4_audit.json]
+    output: workflow/out/S5_decision.md
+    note: |
+      감사 리포트를 사람이 읽고 판정 라벨을 채택하고 결론과 제언을 쓴다.
+      게이트가 허용한 라벨 안에서만 고른다. 자동 통과는 없다.
+
+# 게이트 — LLM 이 아니라 규칙으로 돌아간다.
+# 같은 입력에 항상 같은 판정이 나오므로 과거 오류를 넣어 차단되는지 회귀 테스트할 수 있다.
+# 일곱 개 모두 실제로 났던 오류에서 역산했다.
+gates:
+
+  spec_completeness:
+    file: gates/spec_completeness.py
+    result: [PASS, BLOCK]
+    step: S0
+    checks: 지표 정의서의 계산식·분자·분모·제외 조건·집계 기준 공백
+    origin: |
+      N1 표에 집계 조건은 있었으나 시간 축이 비어 있었고, 그 빈 칸을 사람이 임의로
+      배송 완료월로 메웠다. NSM 하락폭이 -2.4% 로 과소 보고됐다 (올바른 값 -8.0%).
+
+  metric_identity:
+    file: gates/metric_identity.py
+    result: [PASS, BLOCK]
+    step: S4
+    checks: K1-a × K1-b = 판매자당 주문 수. 어긋나면 분모 기준이 틀린 것이다
+    origin: 이탈률 분모는 전체 상태, 활성 판매자 수는 배송 완료 기준이었다
+
+  population_consistency:
+    file: gates/population_consistency.py
+    result: [PASS, BLOCK]
+    step: S4
+    checks: 비율 지표의 분자와 분모가 같은 필터에서 나왔는지
+    origin: |
+      배송 미완료를 포함한 표본의 비율을 배송 완료 모집단에 곱해 유형별 건수 추정이
+      전부 틀어졌다. 배송지연 유형이 13% 과대 추정됐다.
+
+  period_normalization:
+    file: gates/period_normalization.py
+    result: [PASS, WARN, BLOCK]
+    step: S4
+    checks: 비교 대상의 기간 길이가 다르면 일평균 환산 없는 비율 비교를 막는다
+    origin: |
+      19 일치 2018-08 을 30 일치 달들과 비교해 "+4.2%" 로 보고했다.
+      같은 19 일 창으로는 판매자당 +27.6% 였다.
+
+  verdict_evidence_limit:
+    implemented: 1차 체계의 판정 런타임 (비공개 작업 저장소). 이 레포에는 포함되지 않는다
+    result: [PASS, WARN, BLOCK]
+    step: S4
+    checks: |
+      증거 점수가 허용하지 않는 판정 라벨을 차단한다.
+      증거 60 점·절차 40 점으로 채점하고 점수가 라벨의 상한을 정한다.
+    origin: H1 을 "기각"으로 적었다 (증거 15/60, 신뢰구간이 귀무값 포함)
+    record: outputs/verification/gate_report_2026-10-11.md
+
+  premise_fingerprint:
+    implemented: 1차 체계의 판정 런타임 (비공개 작업 저장소)
+    result: [PASS, WARN]
+    step: S4
+    checks: 산출물이 어떤 전제·config 로 만들어졌는지 파일만 보고 알 수 있는지
+    origin: Tableau 가 열 42 개짜리 구 스키마 마트를 잡았다
+
+  premise_staleness:
+    implemented: 1차 체계의 판정 런타임 (비공개 작업 저장소)
+    result: [PASS, WARN]
+    step: S4
+    checks: 분석 종료 후 전제가 결과와 어긋나지 않는지
+    origin: 가설·구간 정의가 낡아 코드와 다른 말을 했다 (8 항목 정정)
+
+human_only:                     # 워크플로가 손대지 않는 것 — 대조할 외부 정답이 없다
+  - 문제 정의와 배경 조사
+  - 지표 정의와 집계 기준
+  - 모집단 경계
+  - 가설 채택과 사전 판정 기준
+  - 판정 라벨 채택
+  - 결론과 제언
+  - 철회·정정 결정
+  - 대시보드 설계와 보고서 작성
+
+human_skills:                   # 사람이 쓰는 스킬 (에이전트에 넘기지 않았다)
+  - analysis_planning
+  - report_writing
+  - visualization
+  - dashboard_building
+  - dashboard_analysis
+
+retired:                        # 1차에서만 쓴 스킬
+  - hypothesis_proposal         # 가설은 사람이 세운다
+  - hypothesis_design           # 같음
+  - elasticity_regression       # H3 카테고리 잠식 전용. 최종 보고서에 대응 산출물 없음
+  - metric_coherence_check      # 게이트 metric_identity 로 흡수

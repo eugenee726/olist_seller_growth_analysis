@@ -1,0 +1,26 @@
+# 원본 데이터 — Kaggle 에서 받는다 (data/README.md)
+data/*
+!data/README.md
+
+# 파이썬
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 비밀값
+.env
+.env.*
+*.key
+*.pem
+
+# 에디터·OS
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 워크플로 실행 산출물
+workflow/out/
+
+# 설계 확인용 문서 (공개 대상 아님)
+workflow/AGENT_WORKFLOW.md

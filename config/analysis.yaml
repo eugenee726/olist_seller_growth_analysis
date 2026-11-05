@@ -1,0 +1,95 @@
+# ===================================================================
+# Olist CRM 분석 파이프라인 설정
+# 지표 정의를 바꾸려면 이 파일만 수정하고 build_marts.py를 다시 실행한다.
+# 지표 정의와 근거는 knowledge/metric_definition.md, 결정 기록은 루트 RECORD.md.
+# 메트릭 계층(NSM N1 → Core G3×K1 → 활성화 지표 A1·A2 → Supporting → 가드레일)은 business_context.md 5장. 여기에는 숫자 기준만 둔다.
+# ===================================================================
+
+period:
+  start: "2017-01-01"
+  end:   "2018-08-31"          # 데이터 보유 범위. business_context.md 2절
+  observation_end: "2018-08-19"   # 관측 끝. **2018-08-19 23:59:59까지 포함**한다 (2026-09-26 결정).
+                                  # "N일 안에" 판정과 이탈 경계에 쓴다.
+                                  # 근거: 8/19는 직전 4주 같은 요일 평균의 96%, 8/20부터 82%→0%로 떨어진다 (data_model 4-9)
+
+status:
+  delivered: "delivered"
+  non_fulfillment: ["canceled", "unavailable"]   # Q6 분모는 전체 주문
+
+thresholds:
+  over_days: 21                # Q2. 이전 분석에서 정한 값 — 분석에 쓸 때 근거 재확인. 실수 일수 > 21.0
+  low_review_max: 2            # Q5. 저평점 비율 — 리뷰 점수 이하
+  low_review_rate_max: 3       # Q5-b. 저평점 발생률 — 3점에 설명불일치가 집중되어 1~3점을 쓴다
+  low_review_min_chars: 10     # Q5-b. 본문 최소 글자 수
+  churn_days: 90               # G5. 마지막 판매 후 무활동 일수.
+                               # 근거(2026-09-26): 연속 판매 간격 96,625건 중 90일 초과는 0.61%(중앙값 1.1일, 99% 70.2일).
+                               # A1 90일 정착률과 관측 창을 통일. 60·120일 민감도를 함께 보고한다.
+  churn_days_sensitivity: [60, 120]   # 함께 보고할 민감도 값
+  active_seller_min_orders: 1  # G3. 월 활성 판매자 최소 주문 건수
+  split_order_hours: 24        # 분할주문 판정 (S1에서 제외)
+  min_denominator: 30          # analysis_rules 8절. 미만이면 비율 산출 안 함
+
+gmv:
+  include_freight: false       # GMV = price, 배송비 제외 (2026-09-22 결정). 배송비 포함 거래액은 gmv_with_freight 컬럼
+
+cohort:
+  retention_months: [0, 3, 6, 9, 12]
+
+activation:                    # metric_definition A1~A3. 2026-09-22 결정 (metric_definition, RECORD.md)
+  settle_days: 90              # A1 정착 판정 시점: 첫 판매 후 이 일수까지 관측
+  settle_window_start: 60      # A1 판매를 확인하는 구간 시작 (경과 60일 이상 ~ settle_days 미만 = 61~90일째)
+  early_days: 30               # A2 초기 판매 기간 (경과 30일 미만)
+  early_min_orders: 2          # A2 초기 기간 최소 주문 수 (첫 판매 포함)
+  contract_days: [30, 90]      # A3 계약 후 첫 판매 기간
+
+comparison:                    # 1차 가설 공통 비교 시점. 2026-09-26 결정 (knowledge/hypotheses.md, RECORD.md)
+  base:     ["2018-01", "2018-03"]   # 기준 구간 (월 포함 범위, 분자·분모 합산)
+  target:   ["2018-06", "2018-07"]   # 비교 구간. 2018-08은 수집이 끊겨 제외 (data_model 4-9)
+  single:   ["2018-01", "2018-07"]   # 단일 월 병기용 (기준 월, 비교 월)
+  target_sensitivity: ["2018-06", "2018-08"]   # 민감도: 8월 포함 결과를 함께 보고한다
+
+comparison_v2:                 # 재설계 가설(2026-10-09)과 대시보드·현상 파악 전용. 1차 가설은 comparison 사용
+  stable:   ["2018-01", "2018-04"]   # 안정 구간 (월 포함 범위, 분자·분모 합산)
+  decline:  ["2018-05", "2018-07"]   # 하락 구간. 2018-08은 수집이 끊겨 제외 (data_model 4-9)
+
+guardrails:                    # 가드레일 임계값. 2026-10-09 확정 (metric_definition "가드레일 지정", RECORD.md)
+  churn_rate_max: 0.145        # G5-m 월별 판매자 이탈 전환율. 초과 시 중단
+  aov_min: 124.56              # E1 객단가 (BRL). 미만 시 중단
+
+segments:                      # 기존/신규 판매자 민감도 정의. 2026-09-23 결정 (RECORD.md)
+  new_months: 3                # S1: 첫 판매월 포함 경과 0~(new_months−1)개월 = 신규
+  fixed_existing_before: "2018-01-01"   # S2: 첫 판매일이 이 날짜 이전이면 기존
+
+decomposition:                 # 분해 결과의 "주된 출처" 판정. 2026-09-23 결정 (RECORD.md)
+  dominance_ratio: 2           # δ: 더 큰 음의 기여가 다른 쪽의 이 배수 이상일 때만 주된 출처로 판정
+
+stats:                         # 2026-09-23 결정 (RECORD.md)
+  alpha: 0.05                  # 관계 기울기 (1 − alpha) 신뢰구간 수준
+  bootstrap_reps: 2000         # 부트스트랩 반복 수 (2026-09-24)
+  bootstrap_seed: 20260924     # 부트스트랩 시드
+
+cohort_compare:                # 첫 판매 반기 코호트 비교. 2026-09-24 결정 (RECORD.md)
+  groups:                      # 첫 판매월 범위 (양 끝 포함). 관측 가능 판매자만 들어온다 (관측 끝 기준)
+    "2017H1": ["2017-01", "2017-06"]
+    "2017H2": ["2017-07", "2017-12"]
+    "2018H1": ["2018-01", "2018-06"]
+  target: "2018H1"
+  references: ["2017H1", "2017H2"]
+
+supply:                        # Q3·Q4 수급 경쟁 설명. 2026-09-23 결정
+  min_categories: 10  # H3 기울기 b와 c를 계산할 최소 카테고리 수. 미만이면 판단 불가(SAMPLE_SHORT). b·c 모두에 적용 (2026-09-26)
+
+seller_tier:                   # 규모 상위/하위 판매자 구분. 2017년 실적 고정 (RECORD.md)
+  rank_period: ["2017-01", "2017-12"]   # 순위 기간 (양 끝 포함)
+  top_cum_share: 0.5           # 기본 경계: 2017 판매 건수 관측 월평균의 누적 비중이 처음 이 값에 이르는 판매자까지 = 상위
+  top_seller_share: 0.1        # 민감도 경계: 판매자 수 상위 비율
+
+benchmarks:                    # 대조용. 출처·시점은 outputs/benchmark_seller_kpi.md
+  late_rate_band: [0.03, 0.10]
+  non_fulfillment_max: 0.025
+  seller_churn_quarterly_max: 0.10
+  gmv_retention_12m_avg: [0.45, 0.50]
+
+paths:
+  data: "data"
+  out:  "marts"

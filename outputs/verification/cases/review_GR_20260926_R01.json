@@ -1,0 +1,629 @@
+{
+ "skill": "independent_recalculation+inference_review+consistency_review",
+ "agent": "auditor",
+ "config": {
+  "period.observation_end": "2018-08-19",
+  "thresholds.churn_days": 90,
+  "churn_days 민감도(정의서 G5)": [
+   60,
+   120
+  ],
+  "thresholds.min_denominator": 30
+ },
+ "tolerance": {
+  "count": "정수 분자·분모 완전 일치 (결정적 계산)",
+  "rate": "상대 ±0.5% (analysis_rules 7). 표기값은 소수 첫째 자리 반올림 ±0.05%p",
+  "sd": "±0.05%p (표기 자리수)",
+  "note": "계산 전에 정함. 부트스트랩 구간(H1·H2 perf_N): 폭의 10% 이내 + 판정 성질 동일 (R01과 같음)"
+ },
+ "run_id": "20260926_GR_R01",
+ "question_id": "GR",
+ "target": {
+  "path": "outputs/analysis/GR/cohort_analysis_GR_20260926_GR_A01.json",
+  "run_id": "20260926_GR_A01"
+ },
+ "inputs": [
+  {
+   "path": "outputs/analysis/GR/cohort_analysis_GR_20260926_GR_A01.md",
+   "version": "20260926_GR_A01"
+  },
+  {
+   "path": "outputs/plan/analysis_planning_GR_20260926_GR_02.md",
+   "version": "02"
+  },
+  {
+   "path": "outputs/plan/analysis_planning_COMMON_20260926_COMMON_02.md",
+   "version": "02"
+  },
+  {
+   "path": "data/olist_orders_dataset.csv, data/olist_order_items_dataset.csv",
+   "version": "원본"
+  },
+  {
+   "path": "config/analysis.yaml",
+   "version": "2026-09-26"
+  }
+ ],
+ "status": "PASS",
+ "status_note": "결과 JSON results 249행의 분자·분모가 재계산값과 전부 완전 일치. 변동 폭(최소·최대·표본표준편차) 14조합(A5 2 + G5-m 12) 일치. 임계선 미제안 확인. 서술 2건(low)만 돌려보냄 — 숫자·판정에 영향 없음. 해당 두 문장은 고쳐지기 전까지 reporter가 인용하지 않는다",
+ "detail_codes": {
+  "independent_recalculation": "MATCH (249/249)",
+  "inference_review": "INFERENCE_OK (검정 없음, 측정)",
+  "consistency_check": "INCONSISTENT (low 2건)"
+ },
+ "variation_recalc": {
+  "A5_exist": {
+   "n": 12,
+   "min": 0.7354838709677419,
+   "min_m": "2017-11",
+   "max": 0.8171701112877583,
+   "max_m": "2017-10",
+   "sd": 0.025837000683049706
+  },
+  "A5_all": {
+   "n": 12,
+   "min": 0.6932642487046632,
+   "min_m": "2017-11",
+   "max": 0.7873711340206185,
+   "max_m": "2017-10",
+   "sd": 0.029619612302544757
+  },
+  "G5m_90_mend_all": {
+   "n": 10,
+   "min": 0.1056701030927835,
+   "min_m": "2017-10",
+   "max": 0.14922279792746113,
+   "max_m": "2017-11",
+   "sd": 0.012371558211122773
+  },
+  "G5m_90_mend_exist": {
+   "n": 10,
+   "min": 0.08267090620031796,
+   "min_m": "2017-10",
+   "max": 0.12258064516129032,
+   "max_m": "2017-11",
+   "sd": 0.011396788975554477
+  },
+  "G5m_90_last_all": {
+   "n": 10,
+   "min": 0.11855670103092783,
+   "min_m": "2017-10",
+   "max": 0.16062176165803108,
+   "max_m": "2017-11",
+   "sd": 0.014792634871478465
+  },
+  "G5m_90_last_exist": {
+   "n": 10,
+   "min": 0.09538950715421304,
+   "min_m": "2017-10",
+   "max": 0.13748378728923477,
+   "max_m": "2017-12",
+   "sd": 0.013802653609054047
+  },
+  "G5m_60_mend_all": {
+   "n": 11,
+   "min": 0.13917525773195877,
+   "min_m": "2017-10",
+   "max": 0.18963730569948187,
+   "max_m": "2017-11",
+   "sd": 0.01646360220404559
+  },
+  "G5m_60_mend_exist": {
+   "n": 11,
+   "min": 0.11092715231788079,
+   "min_m": "2017-09",
+   "max": 0.16,
+   "max_m": "2017-11",
+   "sd": 0.01518997199864982
+  },
+  "G5m_60_last_all": {
+   "n": 11,
+   "min": 0.16237113402061856,
+   "min_m": "2017-10",
+   "max": 0.2116591928251121,
+   "max_m": "2018-05",
+   "sd": 0.01796344744532799
+  },
+  "G5m_60_last_exist": {
+   "n": 11,
+   "min": 0.13354531001589826,
+   "min_m": "2017-10",
+   "max": 0.18875927889713678,
+   "max_m": "2018-05",
+   "sd": 0.016865367965616714
+  },
+  "G5m_120_mend_all": {
+   "n": 9,
+   "min": 0.09536082474226804,
+   "min_m": "2017-10",
+   "max": 0.1305699481865285,
+   "max_m": "2017-11",
+   "sd": 0.011497038478614531
+  },
+  "G5m_120_mend_exist": {
+   "n": 9,
+   "min": 0.07472178060413355,
+   "min_m": "2017-10",
+   "max": 0.10709677419354839,
+   "max_m": "2017-11",
+   "sd": 0.009305969620271023
+  },
+  "G5m_120_last_all": {
+   "n": 9,
+   "min": 0.1018041237113402,
+   "min_m": "2017-10",
+   "max": 0.1378238341968912,
+   "max_m": "2017-11",
+   "sd": 0.011565172031141909
+  },
+  "G5m_120_last_exist": {
+   "n": 9,
+   "min": 0.0794912559618442,
+   "min_m": "2017-10",
+   "max": 0.11225806451612903,
+   "max_m": "2017-11",
+   "sd": 0.010451624961945596
+  }
+ },
+ "results": [
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) t=2018-01",
+   "value": 0.7635705669481303,
+   "numerator": 633,
+   "denominator": 829,
+   "basis": "t·t+1월 판매(전체 상태), 분모 첫 판매월<t",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) t=2018-01",
+   "value": 0.7360824742268042,
+   "numerator": 714,
+   "denominator": 970,
+   "basis": "같음, 분모 t월 판매자 전체",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) t=2018-02",
+   "value": 0.7992744860943168,
+   "numerator": 661,
+   "denominator": 827,
+   "basis": "t·t+1월 판매(전체 상태), 분모 첫 판매월<t",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) t=2018-02",
+   "value": 0.764519535374868,
+   "numerator": 724,
+   "denominator": 947,
+   "basis": "같음, 분모 t월 판매자 전체",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) t=2018-03",
+   "value": 0.796149490373726,
+   "numerator": 703,
+   "denominator": 883,
+   "basis": "t·t+1월 판매(전체 상태), 분모 첫 판매월<t",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) t=2018-03",
+   "value": 0.7740963855421686,
+   "numerator": 771,
+   "denominator": 996,
+   "basis": "같음, 분모 t월 판매자 전체",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) t=2018-04",
+   "value": 0.753528773072747,
+   "numerator": 694,
+   "denominator": 921,
+   "basis": "t·t+1월 판매(전체 상태), 분모 첫 판매월<t",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) t=2018-04",
+   "value": 0.7257346393588602,
+   "numerator": 815,
+   "denominator": 1123,
+   "basis": "같음, 분모 t월 판매자 전체",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) t=2018-05",
+   "value": 0.7486744432661718,
+   "numerator": 706,
+   "denominator": 943,
+   "basis": "t·t+1월 판매(전체 상태), 분모 첫 판매월<t",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) t=2018-05",
+   "value": 0.7201793721973094,
+   "numerator": 803,
+   "denominator": 1115,
+   "basis": "같음, 분모 t월 판매자 전체",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) t=2018-06",
+   "value": 0.7632113821138211,
+   "numerator": 751,
+   "denominator": 984,
+   "basis": "t·t+1월 판매(전체 상태), 분모 첫 판매월<t",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) t=2018-06",
+   "value": 0.7302127659574468,
+   "numerator": 858,
+   "denominator": 1175,
+   "basis": "같음, 분모 t월 판매자 전체",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "기존(def0) 2018-04~06 합산",
+   "value": 0.7552668539325843,
+   "numerator": 2151,
+   "denominator": 2848,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "A5",
+   "segment": "전체(참고) 2018-04~06 합산",
+   "value": 0.7254614708467624,
+   "numerator": 2476,
+   "denominator": 3413,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "E 스냅샷 churn 90 (해석③ 기본)",
+   "value": 0.4881763527054108,
+   "numerator": 1218,
+   "denominator": 2495,
+   "basis": "분모 첫 판매 <= 2018-05-21 23:59:59",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "E 스냅샷 churn 90 (해석③ 포함 읽기)",
+   "value": 0.4845691382765531,
+   "numerator": 1209,
+   "denominator": 2495,
+   "basis": "마지막 판매일에 8/20~31 포함",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "제외 전 churn 90 분모 E 이전 판매 판매자",
+   "value": 0.4005261427162118,
+   "numerator": 1218,
+   "denominator": 3041,
+   "basis": "제외 전",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "제외 전 churn 90 분모 분석기간 판매자 전체",
+   "value": 0.3970013037809648,
+   "numerator": 1218,
+   "denominator": 3068,
+   "basis": "제외 전, 글자대로",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "E 스냅샷 churn 60 (해석③ 기본)",
+   "value": 0.5225903614457831,
+   "numerator": 1388,
+   "denominator": 2656,
+   "basis": "분모 첫 판매 <= 2018-06-20 23:59:59",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "E 스냅샷 churn 60 (해석③ 포함 읽기)",
+   "value": 0.516566265060241,
+   "numerator": 1372,
+   "denominator": 2656,
+   "basis": "마지막 판매일에 8/20~31 포함",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "제외 전 churn 60 분모 E 이전 판매 판매자",
+   "value": 0.4564288063137126,
+   "numerator": 1388,
+   "denominator": 3041,
+   "basis": "제외 전",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "제외 전 churn 60 분모 분석기간 판매자 전체",
+   "value": 0.45241199478487615,
+   "numerator": 1388,
+   "denominator": 3068,
+   "basis": "제외 전, 글자대로",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "E 스냅샷 churn 120 (해석③ 기본)",
+   "value": 0.45288753799392095,
+   "numerator": 1043,
+   "denominator": 2303,
+   "basis": "분모 첫 판매 <= 2018-04-21 23:59:59",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "E 스냅샷 churn 120 (해석③ 포함 읽기)",
+   "value": 0.4515848892748589,
+   "numerator": 1040,
+   "denominator": 2303,
+   "basis": "마지막 판매일에 8/20~31 포함",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "제외 전 churn 120 분모 E 이전 판매 판매자",
+   "value": 0.34297928313054915,
+   "numerator": 1043,
+   "denominator": 3041,
+   "basis": "제외 전",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "제외 전 churn 120 분모 분석기간 판매자 전체",
+   "value": 0.33996088657105605,
+   "numerator": 1043,
+   "denominator": 3068,
+   "basis": "제외 전, 글자대로",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "복귀율 d=60 (판매 이벤트 단위, 결과 본문 2-1 정의)",
+   "value": 0.43882709807886755,
+   "numerator": 868,
+   "denominator": 1978,
+   "basis": "관측 가능: ts+d+90<=E",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "복귀율 d=90 (판매 이벤트 단위, 결과 본문 2-1 정의)",
+   "value": 0.2930513595166163,
+   "numerator": 388,
+   "denominator": 1324,
+   "basis": "관측 가능: ts+d+90<=E",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5",
+   "segment": "복귀율 d=120 (판매 이벤트 단위, 결과 본문 2-1 정의)",
+   "value": 0.20808678500986194,
+   "numerator": 211,
+   "denominator": 1014,
+   "basis": "관측 가능: ts+d+90<=E",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 90 월말 전체 최근 3개월 2018-02~2018-04",
+   "value": 0.1333985649054142,
+   "numerator": 409,
+   "denominator": 3066,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 90 월말 기존 최근 3개월 2018-02~2018-04",
+   "value": 0.11060433295324971,
+   "numerator": 291,
+   "denominator": 2631,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 90 마지막 판매일 전체 최근 3개월 2018-02~2018-04",
+   "value": 0.1405740378343118,
+   "numerator": 431,
+   "denominator": 3066,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 90 마지막 판매일 기존 최근 3개월 2018-02~2018-04",
+   "value": 0.11706575446598251,
+   "numerator": 308,
+   "denominator": 2631,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 60 월말 전체 최근 3개월 2018-03~2018-05",
+   "value": 0.16728509585652443,
+   "numerator": 541,
+   "denominator": 3234,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 60 월말 기존 최근 3개월 2018-03~2018-05",
+   "value": 0.14306516199490354,
+   "numerator": 393,
+   "denominator": 2747,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 60 마지막 판매일 전체 최근 3개월 2018-03~2018-05",
+   "value": 0.20006184291898577,
+   "numerator": 647,
+   "denominator": 3234,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 60 마지막 판매일 기존 최근 3개월 2018-03~2018-05",
+   "value": 0.17619220968329086,
+   "numerator": 484,
+   "denominator": 2747,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 120 월말 전체 최근 3개월 2018-01~2018-03",
+   "value": 0.11088225197391006,
+   "numerator": 323,
+   "denominator": 2913,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 120 월말 기존 최근 3개월 2018-01~2018-03",
+   "value": 0.09373769200472627,
+   "numerator": 238,
+   "denominator": 2539,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 120 마지막 판매일 전체 최근 3개월 2018-01~2018-03",
+   "value": 0.11706144867833848,
+   "numerator": 341,
+   "denominator": 2913,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  },
+  {
+   "metric_id": "G5-m",
+   "segment": "churn 120 마지막 판매일 기존 최근 3개월 2018-01~2018-03",
+   "value": 0.09964552973611658,
+   "numerator": 253,
+   "denominator": 2539,
+   "basis": "SUM/SUM",
+   "tag": "사실",
+   "check": "MATCH"
+  }
+ ],
+ "issues": [
+  {
+   "id": "L1",
+   "severity": "low",
+   "owner": "analyst",
+   "code": "TAG",
+   "location": "md 3-2 '이상 표시' 줄",
+   "detail": "'월 후반 판매가 적은 달은 마지막 판매일이 앞당겨져 이 읽기에서 값이 커질 수 있다'는 데이터로 확인하지 않은 기제 설명인데 [사실] 줄 안에 있다. 이상 표시는 사실(최대가 2018-05)만 두고, 이 문장은 [가정]으로 분리하거나 뺀다",
+   "expected": "사실만 [사실], 기제는 [가정] 또는 삭제",
+   "observed": "기제 설명이 [사실] 줄에 포함"
+  },
+  {
+   "id": "L2",
+   "severity": "low",
+   "owner": "analyst",
+   "code": "FACT_INCOMPLETE",
+   "location": "md 3-2 마지막 줄",
+   "detail": "'2017-01~06은 ... 2017-02·2017-05 값이 2017-07 이후 최대보다 높다(전체·월말 18.5%·17.8%)' — 2017-03(15.0% = 75/499)도 2017-07 이후 최대 14.9%(144/965)보다 높은데 빠져 있다",
+   "expected": "2017-02·2017-03·2017-05 (18.5%·15.0%·17.8%)",
+   "observed": "2017-02·2017-05만"
+  },
+  {
+   "id": "I1",
+   "severity": "info",
+   "owner": "사람",
+   "code": "KNOWLEDGE_LAG",
+   "detail": "metric_definition G5 제외 조건의 '해당 529명'은 분석기간 종료일(8/31) − 90일 기준 인원이다(재계산 529 확인). 관측 끝 E 기준은 546명(+E 이후에만 판매 27명 = 573명). 결과는 COMMON_02 §8대로 573을 썼다. 문구 정정은 proposals(관측끝기준_문구정정)에 있다"
+  },
+  {
+   "id": "I2",
+   "severity": "info",
+   "owner": "사람",
+   "code": "DEFINITION_GAP",
+   "detail": "복귀율: 정의서 G5 주의의 29.6%(410/1,387)는 계산식이 없어 이번에도 대조 불가. 결과 본문 정의(판매 이벤트 단위)로는 388/1,324 재현. 어느 정의를 쓸지는 사람(proposals G5_복귀율_계산식)"
+  }
+ ],
+ "human_decisions_pending": [
+  "G5-m 가드레일 집단(전체 vs 기존 def0)",
+  "해석③·④",
+  "G5 제외 전 분모 3,041 vs 3,068",
+  "임계선(③)과 방식"
+ ],
+ "artifacts": [
+  "outputs/review/review_GR_20260926_R01.md",
+  "outputs/review/_recalc_GR/recalc_gr.py",
+  "outputs/review/_recalc_GR/recalc_gr_out.json",
+  "outputs/review/_recalc_GR/write_review_json.py"
+ ],
+ "role_naming": "원래 역할 id: 1차 체계 기준. 2026-11-05 에 builder·tester·analyst·auditor 4역할로 재정리하면서 역할명을 갱신했다. 매핑: reviewer→auditor, reporter→사람(보고서 작성), analyst→analyst(검정은 tester 로 분리)."
+}

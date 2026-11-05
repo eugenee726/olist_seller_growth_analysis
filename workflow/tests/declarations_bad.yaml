@@ -1,0 +1,23 @@
+# 회귀 테스트 — 2026-11-04 에 실제로 났던 오류를 그대로 적은 선언.
+# 게이트가 이것을 BLOCK 하지 못하면 게이트가 고장난 것이다.
+
+ratios:
+  # 사고 ①: 표본은 배송 미완료를 포함한 틀에서 뽑고,
+  #          비율은 배송 완료 기준 모집단에 곱했다.
+  - id: 설명불일치_발생률_오류판
+    numerator:
+      status: "created 제외"
+      window: "order_purchase_timestamp 2018-01 ~ 2018-07"
+      extra: "review_score <= 3 AND 본문 10자+"
+      unit: "리뷰"
+    denominator:
+      status: "delivered 만"
+      window: "order_delivered_customer_date 2018-01 ~ 2018-07"
+      unit: "(order_id, seller_id) 고유 쌍"
+
+comparisons:
+  # 사고 ②: 19일치 8월을 30일치 달들과 합계로 비교했다.
+  - id: 8월_회복_오류판
+    a: {label: "2018-06 전체", days: 30}
+    b: {label: "2018-08 1~19일", days: 19}
+    basis: 합계
