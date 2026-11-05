@@ -53,6 +53,8 @@ Kaggle의 Olist 공개 데이터셋 **두 종**을 쓴다.
 
 ![Tableau 대시보드](outputs/dashboard/tableau_overview.png)
 
+대화형 화면: **[Tableau Public — Olist Seller Growth Dashboard](https://public.tableau.com/app/profile/yujin.park5440/viz/olistcrm/OlistSellergrowthDashBoard)**
+
 상단 NSM 막대가 하락 구간에서 단조 감소하는 동안 공급 지표의 활성 판매자는 계속
 증가하고 수요 지표의 판매자당 월 주문 수는 감소한다. 공급과 산출이 반대 방향으로
 움직이는 것이 한 화면에서 확인된다.

@@ -183,6 +183,8 @@ delivered 주문 중 배송완료일 결측 8건, 승인일 결측 14건이다. 
 
 ![Tableau 대시보드](dashboard/tableau_overview.png)
 
+대화형 화면은 [Tableau Public](https://public.tableau.com/app/profile/yujin.park5440/viz/olistcrm/OlistSellergrowthDashBoard)에 공개되어 있다.
+
 대시보드의 점검 대상은 판매자 증가가 거래 증가로 이어지는지 여부다.
 
 상단 NSM 막대는 2017-11 블랙프라이데이 돌출을 지나 2018-01~04에서 평탄해지고
