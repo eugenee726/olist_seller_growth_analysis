@@ -22,5 +22,8 @@ Thumbs.db
 # 워크플로 실행 산출물
 workflow/out/
 
+# 파일럿 분류 산출물 (--limit 실행 결과)
+outputs/labels_pilot.csv
+
 # 설계 확인용 문서 (공개 대상 아님)
 workflow/AGENT_WORKFLOW.md

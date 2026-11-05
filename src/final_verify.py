@@ -98,11 +98,17 @@ else:
 
 hr('5-6장  전달 경로 — 첫 주문 평점별 재구매율')
 print(con.execute("""
-WITH f AS (SELECT c.customer_unique_id u, o.order_purchase_timestamp t, rv.review_score s,
-  ROW_NUMBER() OVER (PARTITION BY c.customer_unique_id ORDER BY o.order_purchase_timestamp) rn,
-  COUNT(*) OVER (PARTITION BY c.customer_unique_id) n
- FROM ord o JOIN cu c USING(customer_id) JOIN rv USING(order_id) WHERE o.order_status='delivered')
-SELECT s 첫주문평점, COUNT(*) n, ROUND(100.0*AVG(CASE WHEN n>1 THEN 1.0 ELSE 0 END),2) 재구매율
+-- 주문당 리뷰가 2건 이상인 경우(547건, 0.55%)를 주문별 평균으로 접는다 (정의서 Q4 규칙).
+-- 첫 주문은 구매 시각이 같을 때 order_id 로 동률을 깨 실행마다 같은 결과가 나오게 한다.
+WITH r AS (SELECT order_id, AVG(review_score) s FROM rv GROUP BY 1),
+ b AS (SELECT c.customer_unique_id u, o.order_id oid, o.order_purchase_timestamp t, r.s
+       FROM ord o JOIN cu c USING(customer_id) JOIN r USING(order_id)
+       WHERE o.order_status='delivered'),
+ f AS (SELECT u, s,
+   ROW_NUMBER() OVER (PARTITION BY u ORDER BY t, oid) rn,
+   COUNT(*) OVER (PARTITION BY u) n FROM b)
+SELECT CAST(ROUND(s) AS INT) 첫주문평점, COUNT(*) n,
+ ROUND(100.0*AVG(CASE WHEN n>1 THEN 1.0 ELSE 0 END),2) 재구매율
 FROM f WHERE rn=1 GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
 hr('5-7장  마지막 19일 회복')

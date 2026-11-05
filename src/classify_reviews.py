@@ -9,13 +9,15 @@
   python3 src/classify_reviews.py                 # 전수
 
 키는 프로젝트 루트 .env 의 ANTHROPIC_API_KEY 에서 읽는다 (.gitignore 처리됨).
-결과는 outputs/labels_7006.csv 에 이어서 저장하므로 중단 후 재실행 가능.
+전수 결과는 outputs/labels_7006.csv 에 이어서 저장하므로 중단 후 재실행 가능.
+--limit 파일럿 결과는 outputs/labels_pilot.csv 에 따로 저장한다.
 """
 import os, sys, json, time, argparse, pathlib
 import pandas as pd
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT  = ROOT / 'outputs' / 'labels_7006.csv'
+PILOT = ROOT / 'outputs' / 'labels_pilot.csv'   # --limit 는 전수 결과를 덮지 않는다
 MODEL = os.environ.get('CLASSIFY_MODEL', 'claude-haiku-4-5')
 BATCH = 25
 
@@ -55,10 +57,14 @@ def load_population():
     con = duckdb.connect()
     con.execute(f"SET home_directory='{ROOT}'")
     q = f"""
+    -- 구매일 기준. 지표 정의서 전 항목의 기준이며 배송 미완료 주문도 모집단에 둔다.
+    -- 배송완료월로 집계하면 리드타임이 줄 때 주문이 앞 달로 당겨지고 미완료가 통째로 빠진다.
     WITH o AS (
-      SELECT order_id, STRFTIME(order_delivered_customer_date,'%Y-%m') ym
+      SELECT order_id, STRFTIME(order_purchase_timestamp,'%Y-%m') ym
       FROM read_csv_auto('{ROOT}/data/olist_orders_dataset.csv')
-      WHERE order_status='delivered' AND order_delivered_customer_date IS NOT NULL
+      WHERE order_status <> 'created'
+        AND order_purchase_timestamp >= DATE '2017-01-01'
+        AND order_purchase_timestamp <  DATE '2018-08-20'
     )
     SELECT r.review_id, r.order_id, o.ym,
            CASE WHEN o.ym BETWEEN '2018-01' AND '2018-04' THEN '안정'
@@ -131,8 +137,9 @@ def main():
     res = df[df.no.isin(done)].copy()
     res['code'] = res.no.map(done)
     res['유형'] = res.code.map(CODE)
-    res.to_csv(OUT, index=False, encoding='utf-8-sig')
-    print(f'저장: {OUT}  ({len(res)}건)')
+    dest = PILOT if a.limit else OUT      # 파일럿 결과를 전수 라벨과 섞지 않는다
+    res.to_csv(dest, index=False, encoding='utf-8-sig')
+    print(f'저장: {dest}  ({len(res)}건)')
     print(f'토큰: 입력 {tin:,} / 출력 {tout:,}  (이번 실행분)')
     if a.limit:
         per = (tin + tout) / max(len(todo), 1)
