@@ -22,10 +22,17 @@ Olist는 브라질의 B2B 이커머스 플랫폼으로, 중소 판매자를 입�
 
 ## 데이터
 
-[Kaggle Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
-— 2016-09 ~ 2018-08의 주문 약 10만 건, 테이블 9종이다. 수집 경계를 확인해 분석 구간을
-구매일 2017-01-01 ~ 2018-08-19로 확정했고, 비교는 안정 구간(2018-01~04)과 하락 구간
-(2018-05~07)으로 수행했다. 트래픽·노출 로그는 데이터셋에 없다.
+Kaggle의 Olist 공개 데이터셋 **두 종**을 쓴다.
+
+| 데이터셋 | 쓰는 테이블 | 쓰는 곳 |
+|---|---|---|
+| [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) | `orders` `order_items` `order_reviews` `customers` `products` | 2~3장 지표, 5-2~5-7절 |
+| [Marketing Funnel by Olist](https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist) | `marketing_qualified_leads` `closed_deals` | 5-1절 판매자 획득 퍼널 |
+
+2016-09 ~ 2018-08의 주문 약 10만 건이다. 수집 경계를 확인해 분석 구간을 구매일
+2017-01-01 ~ 2018-08-19로 확정했고, 비교는 안정 구간(2018-01~04)과 하락 구간
+(2018-05~07)으로 수행했다. 두 데이터셋은 `seller_id`로 연결된다. 트래픽·노출 로그는
+어느 쪽에도 없다.
 
 ## 분석과 발견
 
@@ -204,16 +211,21 @@ pip install -r requirements.txt
 
 ### 1. 원본 데이터
 
-라이선스상 원본 CSV 는 저장소에 포함하지 않는다. Kaggle
-[Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+라이선스상 원본 CSV 는 저장소에 포함하지 않는다. Kaggle의 Olist 데이터셋 두 종
+([Brazilian E-Commerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce),
+[Marketing Funnel](https://www.kaggle.com/datasets/olistbr/marketing-funnel-olist))
 에서 받아 `data/` 에 풀어 둔다. 필요한 파일은 7종이며 목록은
 [`data/README.md`](data/README.md)에 있다.
 
 ```bash
 # Kaggle API 사용 시 — 계정 Settings 에서 API 토큰을 받아 ~/.kaggle/kaggle.json 에 둔다
 pip install kaggle
-kaggle datasets download -d olistbr/brazilian-ecommerce -p data --unzip
+kaggle datasets download -d olistbr/brazilian-ecommerce   -p data --unzip
+kaggle datasets download -d olistbr/marketing-funnel-olist -p data --unzip
 ```
+
+**두 데이터셋을 모두 받아야 한다.** 획득 퍼널(5-1절)이 Marketing Funnel 쪽
+두 테이블에서 나온다.
 
 웹에서 직접 내려받아 압축을 풀어도 된다.
 
