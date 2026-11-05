@@ -22,11 +22,15 @@ MODEL = os.environ.get('CLASSIFY_MODEL', 'claude-haiku-4-5')
 BATCH = 25
 
 # ── .env 로드 (값은 출력하지 않는다) ──────────────────────────────────
-for line in (ROOT / '.env').read_text(encoding='utf-8').splitlines():
-    if '=' in line and not line.strip().startswith('#'):
-        k, v = line.split('=', 1)
-        os.environ.setdefault(k.strip(), v.strip().strip('"\''))
-assert os.environ.get('ANTHROPIC_API_KEY'), '.env 에 ANTHROPIC_API_KEY 가 없다'
+env = ROOT / '.env'                       # 없으면 환경변수를 그대로 쓴다
+if env.exists():
+    for line in env.read_text(encoding='utf-8').splitlines():
+        if '=' in line and not line.strip().startswith('#'):
+            k, v = line.split('=', 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"\''))
+if not os.environ.get('ANTHROPIC_API_KEY'):
+    sys.exit('ANTHROPIC_API_KEY 가 없다. .env 를 만들거나(.env.example 참고) '
+             '환경변수로 넣어라:  export ANTHROPIC_API_KEY=sk-ant-...')
 
 TYPES = ['배송지연·미도착', '수량부족·일부누락', '설명불일치', '파손·불량', '판매자응대', '기타·불명']
 CODE  = dict(zip('DQMBSO', TYPES))

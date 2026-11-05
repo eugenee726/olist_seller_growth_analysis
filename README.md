@@ -157,47 +157,111 @@ S5  판정·결론    사람       자동 통과 없음
 
 ## 재현
 
+### 환경
+
+Python 3.10 이상. 검증 환경은 Python 3.10.12 · duckdb 1.5.6 · pandas 2.3.3 ·
+scipy 1.15.3 · pyyaml 6.0.3 · anthropic 2.4.0 이다. duckdb 는 버전 간 SQL 동작이
+달라질 수 있으므로 수치가 어긋나면 버전을 먼저 확인한다.
+
 ```bash
-pip install duckdb pandas scipy pyyaml anthropic
+pip install -r requirements.txt
+```
 
-# 1. 원본 데이터를 data/ 에 받는다 (data/README.md)
+### 1. 원본 데이터
 
-# 2. EDA — 정합성 점검, 수집 경계 확인, 월별 지표
+라이선스상 원본 CSV 는 저장소에 포함하지 않는다. Kaggle
+[Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce)
+에서 받아 `data/` 에 풀어 둔다. 필요한 파일은 7종이며 목록은
+[`data/README.md`](data/README.md)에 있다.
+
+```bash
+# Kaggle API 사용 시 — 계정 Settings 에서 API 토큰을 받아 ~/.kaggle/kaggle.json 에 둔다
+pip install kaggle
+kaggle datasets download -d olistbr/brazilian-ecommerce -p data --unzip
+```
+
+웹에서 직접 내려받아 압축을 풀어도 된다.
+
+### 2. 실행
+
+```bash
+
+# EDA — 정합성 점검, 수집 경계 확인, 월별 지표
 python3 src/run_sql.py
 
-# 3. 보고서의 모든 수치 재계산
+# 보고서 수치 재계산 (2장 모집단 ~ 8장 검출력)
 python3 src/final_verify.py
 
-# 4. 5-7절 판매자 단위 시차 검정
+# 5-7절 판매자 단위 시차 검정
 python3 src/lag_test.py
 
-# 5. 리뷰 전수 분류 — 레포 루트 .env 의 ANTHROPIC_API_KEY 를 읽는다 (약 13분)
-#    outputs/labels_7006.csv 를 덮어쓴다. --limit 25 로 파일럿만 돌리면
-#    outputs/labels_pilot.csv 에 따로 저장된다
-python3 src/classify_reviews.py
-
-# 6. 사양 점검 게이트 — 지표 정의서의 빈 칸을 찾는다
+# 사양 점검 게이트 — 지표 정의서의 빈 칸을 찾는다
 python3 workflow/gates/spec_completeness.py
 
-# 7. 게이트 회귀 테스트 — 과거 오류가 차단되는지 확인
+# 게이트 회귀 테스트 — 과거 오류가 차단되는지 확인
 python3 workflow/tests/run_tests.py
 ```
 
-2~4·6·7은 2026-11-05에 실행해 보고서 수치와 일치함을 확인했다. 분해 항등식 오차
-8.9e-16, 쌍/주문 비율 1.0033, 사양 점검 33개 지표 PASS, 회귀 테스트 5/5 통과다.
-5는 라벨 파일이 산출물로 포함되어 있어 다시 실행하지 않아도 2~4가 재현된다.
+위 다섯 개는 원본 데이터만 있으면 그대로 돌아간다. 분류 라벨 7,006건이 산출물로
+포함되어 있어 LLM 을 다시 호출하지 않아도 유형 분해 수치가 재현된다.
+
+리뷰 분류를 직접 다시 돌리려면 자기 Anthropic API 키가 필요하다. `.env.example` 을
+`.env` 로 복사해 키를 채우거나 환경변수로 넣는다.
+
+```bash
+python3 src/classify_reviews.py --limit 25   # 파일럿 → outputs/labels_pilot.csv
+python3 src/classify_reviews.py              # 전수 약 13분, labels_7006.csv 덮어씀
+```
+
+### 재현 범위
+
+2026-11-05에 전부 실행해 보고서 수치와 일치함을 확인했다. 분해 항등식 오차 8.9e-16,
+쌍/주문 비율 1.0033, 사양 점검 33개 지표 PASS, 회귀 테스트 5/5 통과다.
+
+`final_verify.py`가 출력하는 블록은 2장 모집단, 3장 월별 추이·구간 비교, 3-5장 K1
+2차 분해와 기여(34% / 66%), 5-1장 경력대별 변화·경력 맞춘 비교·획득 퍼널, 5-3·5-4장
+저평점과 유형 분해, 분류 외부 정합성, 복수 구성 주문, 5-6장 재구매율, 5-7장 19일 창,
+8장 검출력이다. 결론에 인용한 모든 수치가 여기 들어 있다.
+
+재현되지 않는 것은 하나다. 600건 대조로 낸 **일치율 88.5%·kappa 0.851**은 대조 라벨
+파일이 비공개 작업 저장소에 있어 이 저장소에서 확인할 수 없다. 보고서 5-4절과 6-2절에
+한계로 적어 두었다. 보고서 본문의 보조 수치 중 5-5절(사진 수별 저평점률, 판매량 백분위)과
+8-2절(지적 속성 1,421건 키워드 집계)도 스크립트에 포함하지 않았다.
 
 ---
 
 ## 폴더
 
 ```
-knowledge/   지표 정의서 · 데이터 모델 · 분석 규칙 — 사양의 원본
-config/      수치 기준 (구간, 임계값, 가드레일)
-sql/         EDA (DuckDB)
-src/         분석 스크립트 · hypothesis/ 는 4장 가설 검정
-workflow/    에이전트 워크플로 — 역할 4종, 스킬 16종, 게이트, 회귀 테스트
-outputs/     보고서 · 분류 결과 7,006건 · 월별 마트 · 검증 기록
+.
+├── knowledge/                     사양의 원본 — 에이전트가 고치지 않는다
+│   ├── metric_definition.md       지표 정의서 (계산식·분자·분모·제외 조건·집계 기준)
+│   ├── data_model.md              테이블·키·분석 단위·데이터 함정
+│   ├── analysis_rules.md          태그 규칙 · 허용 오차 · 에이전트 간 규칙
+│   ├── business_context.md        사업 구조와 배경
+│   └── hypotheses.md              가설과 판정 결과
+├── config/analysis.yaml           구간 · 임계값 · 가드레일
+├── sql/eda.sql                    2장 EDA 전체 쿼리 (DuckDB 11개)
+├── src/
+│   ├── run_sql.py                 eda.sql 실행기
+│   ├── final_verify.py            보고서 수치 재계산
+│   ├── classify_reviews.py        5-4절 LLM 전수 분류 (프롬프트·유형 정의 포함)
+│   ├── lag_test.py                5-7절 판매자 단위 시차 검정
+│   └── hypothesis/                4장 가설 검정 스크립트 4종
+├── workflow/                      에이전트 워크플로
+│   ├── workflow.yaml              역할 · 단계 · 게이트 정의
+│   ├── agents/                    builder · tester · analyst · auditor
+│   ├── skills/                    스킬 16종의 SKILL.md
+│   ├── gates/                     게이트 4종 (규칙 기반 자동 차단)
+│   ├── declarations.yaml          비율 지표의 분자·분모 필터 선언
+│   └── tests/run_tests.py         게이트 회귀 테스트
+├── outputs/
+│   ├── report.md                  전체 보고서 8장 + 부록
+│   ├── labels_7006.csv            저평점 리뷰 전수 분류 결과
+│   ├── mart_monthly.csv           월별 지표 마트
+│   ├── verification/              검증 기록 대표 사례 3건 + 게이트 보고서
+│   └── dashboard/                 Tableau 대시보드 화면
+└── data/                          원본 CSV (Kaggle에서 받는다, 저장소 미포함)
 ```
 
 ---

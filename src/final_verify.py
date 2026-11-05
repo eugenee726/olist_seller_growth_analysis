@@ -62,6 +62,58 @@ WITH m AS (SELECT ym, 구간, COUNT(*) c, COUNT(DISTINCT seller_id) s FROM p WHE
 SELECT 구간, ROUND(AVG(c),0) 판매건수_월평균, ROUND(AVG(s),0) 활성판매자_월평균,
  ROUND(AVG(c/s::DOUBLE),2) 판매자당 FROM m GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
+hr('3-5장  K1 2차 분해 — 구매자 감소 대 판매자 증가')
+d = con.execute("""
+WITH m AS (
+  SELECT b.ym, b.구간,
+         COUNT(DISTINCT b.customer_unique_id) 구매자,
+         COUNT(DISTINCT b.order_id) 주문,
+         (SELECT COUNT(DISTINCT seller_id) FROM p WHERE p.ym = b.ym) 판매자
+  FROM b WHERE b.구간 IS NOT NULL GROUP BY 1,2)
+SELECT 구간, ROUND(AVG(구매자),0) 구매자_월평균, ROUND(AVG(판매자),0) 판매자_월평균,
+ ROUND(AVG(구매자/판매자::DOUBLE),3) "K1-a_판매자당구매자",
+ ROUND(AVG(주문/구매자::DOUBLE),4) "K1-b_구매자당주문"
+FROM m GROUP BY 1 ORDER BY 1""").fetchdf()
+print(d.to_string(index=False))
+B, T = d[d.구간=='안정'].iloc[0], d[d.구간=='하락'].iloc[0]
+for k in ['K1-a_판매자당구매자', 'K1-b_구매자당주문']:
+    print(f'  {k}: {B[k]} → {T[k]}  ({(T[k]/B[k]-1)*100:+.1f}%)')
+lb = abs(math.log(T.구매자_월평균 / B.구매자_월평균))
+ls = abs(math.log(T.판매자_월평균 / B.판매자_월평균))
+print(f'\nK1-a 하락 기여  구매자 감소 {lb/(lb+ls)*100:.0f}%  /  판매자 증가 {ls/(lb+ls)*100:.0f}%')
+
+hr('5-1장  경력을 맞춘 비교 — 하락 구간')
+print(con.execute("""
+WITH fs AS (SELECT seller_id, MIN(ym) f FROM p GROUP BY 1),
+ x AS (SELECT p.seller_id, p.ym,
+        (CAST(SUBSTR(p.ym,1,4) AS INT)*12 + CAST(SUBSTR(p.ym,6,2) AS INT))
+       -(CAST(SUBSTR(fs.f,1,4) AS INT)*12 + CAST(SUBSTR(fs.f,6,2) AS INT)) tenure,
+        CASE WHEN p.seller_id IN (SELECT seller_id FROM deals) THEN '획득 코호트'
+             ELSE '경로 미상' END grp
+       FROM p JOIN fs USING(seller_id) WHERE p.구간 = '하락'),
+ g AS (SELECT grp, CASE WHEN tenure<=2 THEN '0~2개월' WHEN tenure<=5 THEN '3~5개월'
+                        WHEN tenure<=11 THEN '6~11개월' ELSE '12개월+' END 경력,
+        ym, seller_id, COUNT(*) c FROM x GROUP BY 1,2,3,4)
+SELECT 경력, grp 집단, COUNT(DISTINCT seller_id) 판매자, ROUND(AVG(c),2) 판매자당
+FROM g GROUP BY 1,2 ORDER BY 1,2""").fetchdf().to_string(index=False))
+
+hr('5-1장  경력대별 변화 — 안정 대 하락')
+print(con.execute("""
+WITH fs AS (SELECT seller_id, MIN(ym) f FROM p GROUP BY 1),
+ x AS (SELECT p.seller_id, p.ym, p.구간,
+        (CAST(SUBSTR(p.ym,1,4) AS INT)*12 + CAST(SUBSTR(p.ym,6,2) AS INT))
+       -(CAST(SUBSTR(fs.f,1,4) AS INT)*12 + CAST(SUBSTR(fs.f,6,2) AS INT)) tenure
+       FROM p JOIN fs USING(seller_id) WHERE p.구간 IS NOT NULL),
+ g AS (SELECT 구간, CASE WHEN tenure<=2 THEN '0~2개월' WHEN tenure<=5 THEN '3~5개월'
+                         WHEN tenure<=11 THEN '6~11개월' ELSE '12개월+' END 경력,
+        ym, seller_id, COUNT(*) c FROM x GROUP BY 1,2,3,4),
+ a AS (SELECT 경력, 구간, AVG(c) v FROM g GROUP BY 1,2)
+SELECT 경력,
+ ROUND(MAX(v) FILTER (WHERE 구간='안정'),2) 안정,
+ ROUND(MAX(v) FILTER (WHERE 구간='하락'),2) 하락,
+ ROUND(100.0*(MAX(v) FILTER (WHERE 구간='하락')/MAX(v) FILTER (WHERE 구간='안정')-1),0) "변화%"
+FROM a GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
+
 hr('5-1장  획득 퍼널')
 print(f"MQL {con.execute('SELECT COUNT(*) FROM mql').fetchone()[0]:,} → "
       f"계약 {con.execute('SELECT COUNT(*) FROM deals').fetchone()[0]:,} → "
@@ -95,6 +147,29 @@ if lab.exists():
           f"하락 {len(L[L.구간=='하락'])/SALES['하락']*100:.2f}%")
 else:
     print(f'라벨 없음: {lab}')
+
+if lab.exists():
+    con.register('L', L)
+
+    hr('5-4장  분류 신뢰성 ① 주문 기록과의 외부 정합성')
+    # 분류기에는 리뷰 본문만 주고 주문 기록을 주지 않았으므로 독립 점검이 된다.
+    print(con.execute("""
+    SELECT CASE WHEN NOT b.배송완료 THEN '미완료 (미도착·취소)'
+                WHEN b.기한초과   THEN '기한 초과'
+                ELSE '기한 내 도착' END 실제배송상태,
+           COUNT(*) n,
+           ROUND(100.0*COUNT(*) FILTER (WHERE L.유형 = '배송지연·미도착')/COUNT(*),1) "배송불만_분류율%"
+    FROM L JOIN b USING(order_id) GROUP BY 1 ORDER BY 2 DESC""").fetchdf().to_string(index=False))
+
+    hr('5-4장  부가 발견 — 복수 구성 주문의 유형 분포')
+    print(con.execute("""
+    WITH n AS (SELECT order_id, COUNT(*) items FROM it GROUP BY 1)
+    SELECT CASE WHEN n.items > 1 THEN '복수' ELSE '단일' END 주문구성, COUNT(*) n,
+     ROUND(100.0*COUNT(*) FILTER (WHERE L.유형='배송지연·미도착')/COUNT(*),1) "배송지연%",
+     ROUND(100.0*COUNT(*) FILTER (WHERE L.유형='수량부족·일부누락')/COUNT(*),1) "수량부족%",
+     ROUND(100.0*COUNT(*) FILTER (WHERE L.유형='설명불일치')/COUNT(*),1) "설명불일치%",
+     ROUND(100.0*COUNT(*) FILTER (WHERE L.유형='파손·불량')/COUNT(*),1) "파손불량%"
+    FROM L JOIN n USING(order_id) GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
 hr('5-6장  전달 경로 — 첫 주문 평점별 재구매율')
 print(con.execute("""
