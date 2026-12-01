@@ -135,5 +135,6 @@ OUT['H4'] = dict(n_cat=int(len(df)), slope=float(b), slope_ci=[float(b_ci[0]), f
                  common_decline='있음' if (a_ci[1] < 0) else '확인 안 됨')
 
 print(json.dumps(OUT, ensure_ascii=False, indent=1))
-json.dump(OUT, open('_process/analysis/HYP2/retest_2026-10-09.json', 'w', encoding='utf-8'),
+import os; os.makedirs('outputs/hypothesis', exist_ok=True)
+json.dump(OUT, open('outputs/hypothesis/retest_2026-10-09.json', 'w', encoding='utf-8'),
           ensure_ascii=False, indent=1)

@@ -123,6 +123,24 @@ print(con.execute("""SELECT 구간, COUNT(DISTINCT seller_id) 활성,
  ROUND(100.0*COUNT(*) FILTER (WHERE seller_id IN (SELECT seller_id FROM deals))/COUNT(*),1) 건수비중
 FROM p WHERE 구간 IS NOT NULL GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
+hr('5-1장  공급 구성 — 활성 판매자 증가분과 집단별 판매자당 판매 (월평균)')
+# 획득 = closed_deals 에 있는 판매자, 기존 = 그 밖의 판매자. 판매자당 = 월평균 판매 건수 / 월평균 활성 판매자
+sup = con.execute("""
+WITH m AS (SELECT 구간, ym,
+             CASE WHEN seller_id IN (SELECT seller_id FROM deals) THEN '획득' ELSE '기존' END 집단,
+             COUNT(*) 건수, COUNT(DISTINCT seller_id) 판매자
+           FROM p WHERE 구간 IS NOT NULL GROUP BY 1, 2, 3)
+SELECT 구간, 집단, AVG(판매자) 판매자_월평균, AVG(건수) / AVG(판매자) 판매자당
+FROM m GROUP BY 1, 2 ORDER BY 1, 2""").fetchdf()
+print(sup.round(2).to_string(index=False))
+s = sup.pivot(index='집단', columns='구간', values='판매자_월평균')
+k = sup.pivot(index='집단', columns='구간', values='판매자당')
+inc = s['하락'] - s['안정']
+n_all, n_acq = round(inc.sum()), round(inc['획득'])
+print(f"활성 판매자 증가 {n_all}명 = 획득 {n_acq}명 ({n_acq / n_all:.0%}) + 기존 {inc['기존']:.0f}명")
+print(f"기존 판매자 판매자당 {k.loc['기존', '안정']:.2f} → {k.loc['기존', '하락']:.2f}건 "
+      f"({k.loc['기존', '하락'] / k.loc['기존', '안정'] - 1:+.0%})")
+
 hr('5-3,5-4장  저평점과 유형 분해')
 SALES = dict(con.execute("SELECT 구간, COUNT(*) FROM p WHERE 구간 IS NOT NULL GROUP BY 1").fetchall())
 lab = ROOT / 'outputs' / 'labels_7006.csv'

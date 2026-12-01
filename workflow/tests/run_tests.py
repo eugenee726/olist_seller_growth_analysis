@@ -8,7 +8,8 @@ GOOD, BAD = WF / 'declarations.yaml', HERE / 'declarations_bad.yaml'
 
 def run(gate):
     r = subprocess.run([sys.executable, str(WF / 'gates' / gate)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding='utf-8', errors='replace',
+                       env={**__import__('os').environ, 'PYTHONIOENCODING': 'utf-8'})
     return r.returncode, (r.stdout + r.stderr)
 
 fails = []

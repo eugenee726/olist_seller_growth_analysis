@@ -61,5 +61,6 @@ OUT['배제확인_구매자당_주문수']=dict(
     p=float(ur.pvalue),
     verdict='차이 확인 못함 → 반복 구매는 개선 대상 아님' if ur.pvalue>=.05 else '차이 있음')
 print(json.dumps(OUT,ensure_ascii=False,indent=1))
-json.dump(OUT,open('_process/analysis/HYP2/h2_buyers_2026-10-09.json','w',encoding='utf-8'),
+import os; os.makedirs('outputs/hypothesis', exist_ok=True)
+json.dump(OUT,open('outputs/hypothesis/h2_buyers_2026-10-09.json','w',encoding='utf-8'),
           ensure_ascii=False,indent=1)
