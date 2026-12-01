@@ -157,3 +157,4 @@ python workflow/tests/run_tests.py                   # 게이트 회귀 테스�
 ├── outputs/               리뷰 분류 결과 · 월별 마트 · 대시보드 · 검증 기록
 └── data/                  원본 CSV 위치 (저장소 미포함)
 ```
+
