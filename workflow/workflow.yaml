@@ -28,7 +28,7 @@ roles:
   - id: builder
     file: agents/builder.md
     step: S1
-    does: 사양을 읽어 EDA 쿼리·마트·분석 코드·실험 설계서를 생성하고 실행한다
+    does: 사양을 읽어 마트 구현·분석 코드·실험 설계서를 생성하고 실행한다
     skills: [data_mart_build, data_integrity_check, data_mart_validation, experiment_design]
     max_self_retry: 3           # 자체 수정 반복 한도. 초과 시 사람에게 반송
     boundary: |
