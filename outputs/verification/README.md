@@ -71,4 +71,4 @@ H1 가설에서 분석 스크립트는 "기각"을 출력했다. 그러나 신�
 |---|---|
 | `human_check_50_labeling.xlsx` | 사람 라벨 시트와 유형 기준 |
 | `human_check_50_llm.csv` | 대조한 LLM 라벨 |
-| `human_check_50_result.csv` | 대조 결과 (`python3 src/human_check_50.py`로 재생성) |
+| `human_check_50_result.csv` | 대조 결과 (`python src/04_reviews/human_check_50.py`로 재생성) |

@@ -1,10 +1,17 @@
 # -*- coding: utf-8 -*-
-"""가설 재검정 (2026-10-09) — 안정 2018-01~04 대 하락 2018-05~07.
-기존 src/ 는 건드리지 않는다. 판정 기준은 실행 전 등록된 것을 그대로 적용한다.
-H1 윌콕슨 부호순위 / H2 직접표준화 + 부트스트랩 / H3 두 비율 차이 z / H4 가중최소제곱 기울기=1, 절편=0
+"""H2 희석 검정 — 늘어난 판매자가 같은 수요를 나눠 가졌는가
+카테고리별 판매자 증가율과 판매 증가율의 기울기를 가중최소제곱으로 추정 (귀무: 기울기 = 1)
+신뢰구간은 카테고리 부트스트랩. README의 H2 결과는 출력의 'H4' 항목이다.
+
+'H1'~'H3' 항목은 1차 분석 때 같이 돌린 보조 검정이고 결론에는 쓰지 않는다.
+같은 난수를 순서대로 쓰기 때문에 지우면 H4 신뢰구간이 달라져서 그대로 둔다.
+실행: python src/02_hypothesis/h2_dilution.py
 """
-import pandas as pd, numpy as np, yaml, json
+import os, pathlib, json
+import pandas as pd, numpy as np, yaml
 from scipy import stats
+
+os.chdir(pathlib.Path(__file__).resolve().parents[2])
 
 D = 'data'
 CFG = yaml.safe_load(open('config/analysis.yaml', encoding='utf-8'))
@@ -135,6 +142,6 @@ OUT['H4'] = dict(n_cat=int(len(df)), slope=float(b), slope_ci=[float(b_ci[0]), f
                  common_decline='있음' if (a_ci[1] < 0) else '확인 안 됨')
 
 print(json.dumps(OUT, ensure_ascii=False, indent=1))
-import os; os.makedirs('outputs/hypothesis', exist_ok=True)
-json.dump(OUT, open('outputs/hypothesis/retest_2026-10-09.json', 'w', encoding='utf-8'),
+os.makedirs('outputs/hypothesis', exist_ok=True)
+json.dump(OUT, open('outputs/hypothesis/h2_dilution.json', 'w', encoding='utf-8'),
           ensure_ascii=False, indent=1)

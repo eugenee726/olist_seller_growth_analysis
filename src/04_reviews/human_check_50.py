@@ -1,6 +1,6 @@
 """리뷰 분류 사람 대조 — LLM 라벨 50건을 사람이 블라인드로 다시 분류해 비교한다.
 
-실행: python3 src/human_check_50.py
+실행: python src/04_reviews/human_check_50.py
 입력: outputs/verification/human_check_50_labeling.xlsx  사람 라벨 (LLM 라벨을 보지 않고 작성)
       outputs/verification/human_check_50_llm.csv        LLM 라벨
 출력: 일치율, Cohen's kappa, 혼동표, 불일치 목록
@@ -9,7 +9,7 @@
 from pathlib import Path
 import pandas as pd
 
-DIR = Path(__file__).resolve().parent.parent / 'outputs' / 'verification'
+DIR = Path(__file__).resolve().parents[2] / 'outputs' / 'verification'
 llm = pd.read_csv(DIR / 'human_check_50_llm.csv', encoding='utf-8-sig')
 human = pd.read_excel(DIR / 'human_check_50_labeling.xlsx', sheet_name='라벨링')
 

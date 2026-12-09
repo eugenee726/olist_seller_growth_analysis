@@ -55,14 +55,20 @@ Kaggle의 Olist 공개 데이터 7개 테이블을 쓴다.
 | H2 공급 | 늘어난 판매자가 같은 수요를 나눠 가졌는가 | **판단 보류** (기울기 신뢰구간 0.493~2.167이 1을 포함) |
 
 **공급.** 늘어난 판매자 175명 중 158명(90%)이 마케팅으로 들어왔다. 하지만 기존 판매자도
-판매자당 7.16건 → 5.76건(−20%)으로 함께 떨어졌다. 하락은 신규 유입만의 문제가 아니다. 획득 퍼널은
+판매자당 7.16건 → 5.76건(−20%)으로 함께 떨어졌다. 판매자-월 7,587건으로 회귀해 경력·신규 여부·카테고리·지역을
+통제해도 하락기 효과는 −12.3%(p<0.001)로 남고, 기존 판매자만 보면 −18.9%다. 하락은 신규 유입만의 문제가 아니다. 획득 퍼널은
 리드 8,000 → 계약 842 → 첫 판매 380이고, **계약한 842명 중 462명(54.9%)은 한 건도 팔지 못했다.**
 
 **수요.** 배송 기간 14.6일 → 9.8일, 저평점률 16.67% → 11.55%로 품질은 오히려 좋아졌다.
 판매자별 평판이 구매자에게 보이지 않는 구조라 품질 개선이 구매로 이어지는 경로는 확인되지 않았다.
+리드타임을 많이 줄인 판매자가 판매를 더 회복하지도 않았다(186명, 순위상관 −0.008).
 
 **리뷰.** 저평점 7,006건을 LLM으로 전수 분류했다. 다른 유형은 줄었지만 **설명불일치만
 2.84% → 3.13%(+10%)로 늘었다.**
+
+**개입 가설 사전 점검.** 실험 전에 "설명을 고치면 불만이 줄고 판매가 는다"를 관측 데이터로 확인했다.
+설명 길이·사진 수와 설명불일치(보정 오즈비 1.07), 불만 변화와 판매 변화(판매자 147명, 순위상관 +0.07) 모두
+신호가 없었다. 관측으로는 확인되지 않으므로 보조 실험은 판매를 1차 지표로 두고 실험이 직접 확인하게 했다.
 
 ## 결론과 제언
 
@@ -96,7 +102,7 @@ Kaggle의 Olist 공개 데이터 7개 테이블을 쓴다.
 
 | 단계 | 내용 | 담당 |
 |---|---|---|
-| 데이터 이해 | 정합성 검사(키 조인, 날짜 역전, 미매칭), EDA, 분석 구간 확정 | 사람 (MySQL · Excel) — [`sql/eda_mysql.sql`](sql/eda_mysql.sql) |
+| 데이터 이해 | 정합성 검사(키 조인, 날짜 역전, 미매칭), EDA, 분석 구간 확정 | 사람 (MySQL · Excel) — [`sql/`](sql/) |
 | 지표·마트 | 북극성 지표 정의, 집계 기준(구매일), 마트 설계 → 구현 | 설계 사람 / 구현 AI (builder) |
 | 대시보드 | 월별 판매 건수, 활성 판매자, 판매자당 구매자, 가드레일 | 사람 (Tableau) |
 | 가설 | 가설 채택, 판정 기준 사전 등록 | 사람 |
@@ -117,7 +123,8 @@ LLM이 다음 단계를 스스로 고르지 않는다. 역할별 규칙은 [`wor
 ## 한계
 
 - 노출·트래픽 데이터가 없어 품질 개선이 구매로 이어지는지 확인할 수 없다.
-- 2018년 5월 트럭 파업이 하락기와 겹쳐 그 영향을 분리하지 못했다.
+- 2018년 5월 트럭 파업(05-21~06-01)이 하락기와 겹친다. 5월을 빼고 비교해도 하락은 오히려 커져
+  (판매 건수 −11.0%, 판매자당 −26.5%) 결론의 방향은 같지만, 파업이 수요에 준 영향 자체는 분리하지 못했다.
 - 관측 데이터라 인과를 증명하지 못한다. 그래서 A/B 실험으로 확인할 수 있게 설계했다.
 - 리뷰는 불만 하나만 고르는 단일 라벨로 분류했다. 설명불일치에는 설명 부정확, 오배송, 품질 기대 이하가
   섞여 있고, 판매자 미응답처럼 함께 언급되는 불만은 따로 잡히지 않는다.
@@ -131,30 +138,44 @@ LLM이 다음 단계를 스스로 고르지 않는다. 역할별 규칙은 [`wor
 ```bash
 pip install -r requirements.txt
 
-python src/final_verify.py                           # 본문 수치 재계산 (모집단 · 분해 · 퍼널 · 리뷰 유형)
-python src/hypothesis/h2_buyers_2026-10-09.py        # H1 구매자 감소 검정 (파일명은 분석 당시 번호)
-python src/hypothesis/retest_2026-10-09.py           # H2 희석 검정
-python src/ab_power.py                               # A/B 검출력
-python src/human_check_50.py                         # 리뷰 분류 사람 대조
-python workflow/gates/spec_completeness.py           # 사양 점검 게이트
-python workflow/tests/run_tests.py                   # 게이트 회귀 테스트
+python src/01_metrics/final_verify.py                     # 본문 수치 (모집단, 분해, 퍼널, 리뷰 유형)
+python src/02_hypothesis/h1_buyers.py                     # H1 구매자 감소
+python src/02_hypothesis/h2_dilution.py                   # H2 희석 (결과는 출력의 H4 항목)
+python src/03_deep_dive/seller_panel_regression.py        # 판매자-월 회귀
+python src/03_deep_dive/lag_test.py                       # 리드타임 개선과 판매 회복
+python src/03_deep_dive/strike_check.py                   # 파업 구간 민감도
+python src/04_reviews/human_check_50.py                   # 리뷰 분류 사람 대조
+python src/05_action_hypothesis/h3a_listing.py            # 설명 품질과 설명불일치
+python src/05_action_hypothesis/h3b_sales.py              # 불만 변화와 판매 변화
+python src/06_experiment/ab_power.py                      # A/B 검출력
+python workflow/tests/run_tests.py                        # 게이트 회귀 테스트
 ```
 
-- `sql/eda_mysql.sql`은 원본 CSV를 같은 이름의 테이블로 MySQL에 적재한 뒤 실행한다.
+- `sql/`의 쿼리는 원본 CSV를 같은 이름의 테이블로 MySQL에 적재한 뒤 실행한다. `eda_mysql_results.xlsx`는 EDA 당시
+  결과를 시트로 정리한 것이고, 배송일 평균 시트는 쿼리를 고치기 전의 값이다.
 - 리뷰 분류 결과 7,006건(`outputs/labels_7006.csv`)이 포함되어 있어 LLM을 다시 호출하지 않아도 된다.
-  직접 다시 분류하려면 `.env.example`을 `.env`로 복사해 Anthropic API 키를 넣고 `python src/classify_reviews.py`를 실행한다.
+  직접 다시 분류하려면 `.env.example`을 `.env`로 복사해 Anthropic API 키를 넣고 `python src/04_reviews/classify_reviews.py`를 실행한다.
 - 가설 번호는 분석 당시 기록(`knowledge/hypotheses.md`, `outputs/verification/`)과 이 README가 반대다.
   기록의 H1(공급) = README의 H2, 기록의 H2(구매자) = README의 H1.
 
 ## 폴더
 
 ```
-├── sql/eda_mysql.sql      정합성 검사 · EDA (MySQL)
-├── src/                   수치 재계산 · 가설 검정 · 리뷰 분류 · 검출력 · 사람 대조
+├── sql/
+│   ├── eda_mysql.sql          정합성 검사 · EDA
+│   ├── eda_mysql_results.xlsx EDA 결과
+│   └── weekly_metrics.sql     주별 지표
+├── src/
+│   ├── 01_metrics/            본문 수치 재계산
+│   ├── 02_hypothesis/         H1 · H2 검정
+│   ├── 03_deep_dive/          회귀 · 리드타임 · 파업 점검
+│   ├── 04_reviews/            리뷰 분류 · 사람 대조
+│   ├── 05_action_hypothesis/  개입 가설 사전 점검
+│   └── 06_experiment/         A/B 검출력
 ├── knowledge/             지표 정의서 · 데이터 모델 · 분석 규칙 · 가설 (워크플로의 사양)
 ├── config/                분석 구간 · 임계값
 ├── workflow/              역할 4개 · 스킬 · 규칙 게이트 · 회귀 테스트
-├── outputs/               리뷰 분류 결과 · 월별 마트 · 대시보드 · 검증 기록
+├── outputs/               리뷰 분류 결과 · 월별 마트 · 검정 결과 · 대시보드 · 검증 기록
 └── data/                  원본 CSV 위치 (저장소 미포함)
 ```
 

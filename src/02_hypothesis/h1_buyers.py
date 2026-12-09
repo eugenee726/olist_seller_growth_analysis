@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
-"""H2 구매자 유입 검정 (2026-10-09) — 안정 2018-01~04 대 하락 2018-05~07.
-귀무가설: 두 구간의 일별 고유 구매자 수에 차이가 없다. 맨-휘트니 U(양측).
-배제 확인: 구매자당 주문 수 두 구간 차이.
+"""H1 구매자 감소 검정 — 안정 2018-01~04 vs 하락 2018-05~07
+귀무가설: 두 구간의 일별 고유 구매자 수에 차이가 없다 (맨-휘트니 U, 양측)
+같이 확인: 구매자당 주문 수가 두 구간에서 다른지
+실행: python src/02_hypothesis/h1_buyers.py
 """
-import pandas as pd, numpy as np, json
+import os, pathlib, json
+import pandas as pd, numpy as np
 from scipy import stats
+
+os.chdir(pathlib.Path(__file__).resolve().parents[2])
 
 D='data'
 o=pd.read_csv(f'{D}/olist_orders_dataset.csv',parse_dates=['order_purchase_timestamp'])
@@ -61,6 +65,6 @@ OUT['배제확인_구매자당_주문수']=dict(
     p=float(ur.pvalue),
     verdict='차이 확인 못함 → 반복 구매는 개선 대상 아님' if ur.pvalue>=.05 else '차이 있음')
 print(json.dumps(OUT,ensure_ascii=False,indent=1))
-import os; os.makedirs('outputs/hypothesis', exist_ok=True)
-json.dump(OUT,open('outputs/hypothesis/h2_buyers_2026-10-09.json','w',encoding='utf-8'),
+os.makedirs('outputs/hypothesis', exist_ok=True)
+json.dump(OUT,open('outputs/hypothesis/h1_buyers.json','w',encoding='utf-8'),
           ensure_ascii=False,indent=1)

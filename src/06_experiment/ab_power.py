@@ -1,6 +1,6 @@
 """A/B 실험 검출력 계산 — 최종안 8장.
 
-실행: python3 src/ab_power.py
+실행: python src/06_experiment/ab_power.py
 A. 미판매 판매자 활성화 (주 실험): 1차 지표 90일 내 첫 판매 개시율
 B. 상품 설명 개선 (보조 실험): 1차 지표 판매자당 판매 건수
 공통: α 0.05 양측, 검정력 80%, 1:1 배정
@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-D = Path(__file__).resolve().parent.parent / 'data'
+D = Path(__file__).resolve().parents[2] / 'data'
 Z = norm.ppf(0.975) + norm.ppf(0.80)
 
 # ── A. 활성화 ─────────────────────────────────────────────────────────

@@ -5,8 +5,8 @@
     재현성은 모델명·프롬프트·배치 크기를 고정하고 라벨 CSV 를 산출물로 남겨 확보한다.
 
 사용:
-  python3 src/classify_reviews.py --limit 50      # 파일럿
-  python3 src/classify_reviews.py                 # 전수
+  python src/04_reviews/classify_reviews.py --limit 50      # 파일럿
+  python src/04_reviews/classify_reviews.py                 # 전수
 
 키는 프로젝트 루트 .env 의 ANTHROPIC_API_KEY 에서 읽는다 (.gitignore 처리됨).
 전수 결과는 outputs/labels_7006.csv 에 이어서 저장하므로 중단 후 재실행 가능.
@@ -15,7 +15,7 @@
 import os, sys, json, time, argparse, pathlib
 import pandas as pd
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT  = ROOT / 'outputs' / 'labels_7006.csv'
 PILOT = ROOT / 'outputs' / 'labels_pilot.csv'   # --limit 는 전수 결과를 덮지 않는다
 MODEL = os.environ.get('CLASSIFY_MODEL', 'claude-haiku-4-5')

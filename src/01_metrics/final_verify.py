@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""보고서 수치 재현 — 구매일(order_purchase_timestamp) 기준
+"""README 본문 수치 재계산 (구매일 기준)
 
-실행:  python3 src/final_verify.py          (레포 루트에서)
-전제:  data/ 에 Kaggle 원본 CSV 9종, outputs/labels_7006.csv
+실행: python src/01_metrics/final_verify.py
+필요: data/ 의 Kaggle 원본 CSV, outputs/labels_7006.csv
 """
 import pathlib, math, sys
 import pandas as pd, numpy as np, duckdb
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = pathlib.Path(__file__).resolve().parents[2]
 D = ROOT / 'data'
 if not (D / 'olist_orders_dataset.csv').exists():
     sys.exit(f'원본 데이터 없음: {D}  (data/README.md 참고)')
@@ -36,11 +36,11 @@ con.execute("CREATE TABLE p AS SELECT DISTINCT i.order_id, i.seller_id, b.ym, b.
 
 def hr(t): print('\n' + '=' * 72 + f'\n{t}\n' + '=' * 72)
 
-hr('2장  모집단')
+hr('모집단')
 print(con.execute("""SELECT COUNT(*) 주문, COUNT(*) FILTER (WHERE 배송완료) 배송완료,
  COUNT(*) FILTER (WHERE NOT 배송완료) 미완료, (SELECT COUNT(*) FROM p) 판매건수 FROM b""").fetchdf().to_string(index=False))
 
-hr('3장  월별 추이 · 구간 비교')
+hr('월별 추이 · 구간 비교')
 print(con.execute("""
 WITH m AS (
  SELECT p.ym, COUNT(*) 판매건수, COUNT(DISTINCT p.seller_id) 활성판매자 FROM p GROUP BY 1),
@@ -62,7 +62,7 @@ WITH m AS (SELECT ym, 구간, COUNT(*) c, COUNT(DISTINCT seller_id) s FROM p WHE
 SELECT 구간, ROUND(AVG(c),0) 판매건수_월평균, ROUND(AVG(s),0) 활성판매자_월평균,
  ROUND(AVG(c/s::DOUBLE),2) 판매자당 FROM m GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
-hr('3-5장  K1 2차 분해 — 구매자 감소 대 판매자 증가')
+hr('판매자당 판매 건수 분해 (판매자당 구매자 x 구매자당 주문)')
 d = con.execute("""
 WITH m AS (
   SELECT b.ym, b.구간,
@@ -78,11 +78,10 @@ print(d.to_string(index=False))
 B, T = d[d.구간=='안정'].iloc[0], d[d.구간=='하락'].iloc[0]
 for k in ['K1-a_판매자당구매자', 'K1-b_구매자당주문']:
     print(f'  {k}: {B[k]} → {T[k]}  ({(T[k]/B[k]-1)*100:+.1f}%)')
-lb = abs(math.log(T.구매자_월평균 / B.구매자_월평균))
-ls = abs(math.log(T.판매자_월평균 / B.판매자_월평균))
-print(f'\nK1-a 하락 기여  구매자 감소 {lb/(lb+ls)*100:.0f}%  /  판매자 증가 {ls/(lb+ls)*100:.0f}%')
+print(f'  월평균 구매자 {B.구매자_월평균:,.0f} → {T.구매자_월평균:,.0f} '
+      f'({T.구매자_월평균/B.구매자_월평균-1:+.1%}), 판매자 {B.판매자_월평균:,.0f} → {T.판매자_월평균:,.0f}')
 
-hr('5-1장  경력을 맞춘 비교 — 하락 구간')
+hr('경력을 맞춘 비교 — 하락 구간')
 print(con.execute("""
 WITH fs AS (SELECT seller_id, MIN(ym) f FROM p GROUP BY 1),
  x AS (SELECT p.seller_id, p.ym,
@@ -97,7 +96,7 @@ WITH fs AS (SELECT seller_id, MIN(ym) f FROM p GROUP BY 1),
 SELECT 경력, grp 집단, COUNT(DISTINCT seller_id) 판매자, ROUND(AVG(c),2) 판매자당
 FROM g GROUP BY 1,2 ORDER BY 1,2""").fetchdf().to_string(index=False))
 
-hr('5-1장  경력대별 변화 — 안정 대 하락')
+hr('경력대별 변화 — 안정 vs 하락')
 print(con.execute("""
 WITH fs AS (SELECT seller_id, MIN(ym) f FROM p GROUP BY 1),
  x AS (SELECT p.seller_id, p.ym, p.구간,
@@ -114,7 +113,7 @@ SELECT 경력,
  ROUND(100.0*(MAX(v) FILTER (WHERE 구간='하락')/MAX(v) FILTER (WHERE 구간='안정')-1),0) "변화%"
 FROM a GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
-hr('5-1장  획득 퍼널')
+hr('획득 퍼널')
 print(f"MQL {con.execute('SELECT COUNT(*) FROM mql').fetchone()[0]:,} → "
       f"계약 {con.execute('SELECT COUNT(*) FROM deals').fetchone()[0]:,} → "
       f"판매개시 {con.execute('SELECT COUNT(DISTINCT seller_id) FROM deals WHERE seller_id IN (SELECT seller_id FROM it)').fetchone()[0]:,}")
@@ -123,7 +122,7 @@ print(con.execute("""SELECT 구간, COUNT(DISTINCT seller_id) 활성,
  ROUND(100.0*COUNT(*) FILTER (WHERE seller_id IN (SELECT seller_id FROM deals))/COUNT(*),1) 건수비중
 FROM p WHERE 구간 IS NOT NULL GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
-hr('5-1장  공급 구성 — 활성 판매자 증가분과 집단별 판매자당 판매 (월평균)')
+hr('공급 구성 — 활성 판매자 증가분과 집단별 판매자당 판매 (월평균)')
 # 획득 = closed_deals 에 있는 판매자, 기존 = 그 밖의 판매자. 판매자당 = 월평균 판매 건수 / 월평균 활성 판매자
 sup = con.execute("""
 WITH m AS (SELECT 구간, ym,
@@ -141,7 +140,7 @@ print(f"활성 판매자 증가 {n_all}명 = 획득 {n_acq}명 ({n_acq / n_all:.
 print(f"기존 판매자 판매자당 {k.loc['기존', '안정']:.2f} → {k.loc['기존', '하락']:.2f}건 "
       f"({k.loc['기존', '하락'] / k.loc['기존', '안정'] - 1:+.0%})")
 
-hr('5-3,5-4장  저평점과 유형 분해')
+hr('저평점과 유형 분해')
 SALES = dict(con.execute("SELECT 구간, COUNT(*) FROM p WHERE 구간 IS NOT NULL GROUP BY 1").fetchall())
 lab = ROOT / 'outputs' / 'labels_7006.csv'
 if lab.exists():
@@ -169,7 +168,7 @@ else:
 if lab.exists():
     con.register('L', L)
 
-    hr('5-4장  분류 신뢰성 ① 주문 기록과의 외부 정합성')
+    hr('분류 신뢰성 — 주문 기록과의 외부 정합성')
     # 분류기에는 리뷰 본문만 주고 주문 기록을 주지 않았으므로 독립 점검이 된다.
     print(con.execute("""
     SELECT CASE WHEN NOT b.배송완료 THEN '미완료 (미도착·취소)'
@@ -179,7 +178,7 @@ if lab.exists():
            ROUND(100.0*COUNT(*) FILTER (WHERE L.유형 = '배송지연·미도착')/COUNT(*),1) "배송불만_분류율%"
     FROM L JOIN b USING(order_id) GROUP BY 1 ORDER BY 2 DESC""").fetchdf().to_string(index=False))
 
-    hr('5-4장  부가 발견 — 복수 구성 주문의 유형 분포')
+    hr('복수 구성 주문의 유형 분포')
     print(con.execute("""
     WITH n AS (SELECT order_id, COUNT(*) items FROM it GROUP BY 1)
     SELECT CASE WHEN n.items > 1 THEN '복수' ELSE '단일' END 주문구성, COUNT(*) n,
@@ -189,7 +188,7 @@ if lab.exists():
      ROUND(100.0*COUNT(*) FILTER (WHERE L.유형='파손·불량')/COUNT(*),1) "파손불량%"
     FROM L JOIN n USING(order_id) GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
-hr('5-6장  전달 경로 — 첫 주문 평점별 재구매율')
+hr('첫 주문 평점별 재구매율')
 print(con.execute("""
 -- 주문당 리뷰가 2건 이상인 경우(547건, 0.55%)를 주문별 평균으로 접는다 (정의서 Q4 규칙).
 -- 첫 주문은 구매 시각이 같을 때 order_id 로 동률을 깨 실행마다 같은 결과가 나오게 한다.
@@ -204,13 +203,13 @@ SELECT CAST(ROUND(s) AS INT) 첫주문평점, COUNT(*) n,
  ROUND(100.0*AVG(CASE WHEN n>1 THEN 1.0 ELSE 0 END),2) 재구매율
 FROM f WHERE rn=1 GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
-hr('5-7장  마지막 19일 회복')
+hr('2018-08 1~19일 회복')
 print(con.execute("""
 SELECT ym, COUNT(*) 판매건수, COUNT(DISTINCT seller_id) 판매자,
  ROUND(COUNT(*)/19.0,1) 일평균, ROUND(COUNT(*)/COUNT(DISTINCT seller_id)::DOUBLE,2) 판매자당
 FROM p WHERE dom<=19 AND ym BETWEEN '2018-03' AND '2018-08' GROUP BY 1 ORDER BY 1""").fetchdf().to_string(index=False))
 
-hr('8장  A/B 검출력 (p0 = 하락 구간 설명불일치 발생률)')
+hr('설명불일치 저평점률 기준 검출력 (B 실험의 메커니즘 지표)')
 if lab.exists():
     p0 = (L[L.구간=='하락'].유형 == '설명불일치').sum() / SALES['하락']
     v = con.execute("SELECT seller_id, COUNT(*) c FROM p WHERE 구간='하락' GROUP BY 1").fetchdf()
